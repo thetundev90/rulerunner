@@ -67,7 +67,8 @@ async function fill() {
   if (!c.ageRatingConfirmed) console.log('SKIP  age rating: not confirmed yet, see ageRatingConfirmed in store/app-store.json');
   else await step('age rating', async () => { const a = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data; await patch('ageRatingDeclarations', a.id, c.ageRating); });
 
-  let v = (await get(`/v1/apps/${app.id}/appStoreVersions`)).data[0];
+  // The app record can hold a Mac version too, so ask for the iPhone one.
+  let v = (await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`)).data[0];
   if (!v) v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: rel } })).data;
   // MANUAL: once Apple approves the app, it waits until you press Release.
   await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL', ...(c.copyright && { copyright: c.copyright }) }).then(() => ''));
@@ -87,7 +88,7 @@ async function fill() {
     for (const f of fs.readdirSync(from).sort()) if (!have.includes(f)) await upload('appScreenshots', { appScreenshotSet: ref('appScreenshotSets', set.id) }, path.join(from, f));
   });
 
-  const lands = (await get('/v1/territories?limit=200')).data.map(t => t.id).filter(t => !c.skipCountries.includes(t));
+  const all = (await get('/v1/territories?limit=200')).data.map(t => t.id), lands = all.filter(t => !c.skipCountries.includes(t));
   // Prices are set in US dollars; Apple works out the other currencies.
   const schedule = (type, owner, ownerRef, priceType, pointName, pointType, point) => api('POST', '/v1/' + type, {
     data: { type, relationships: { [owner]: ownerRef, baseTerritory: ref('territories', 'USA'), manualPrices: { data: [{ type: priceType, id: '${price}' }] } } },
@@ -98,8 +99,8 @@ async function fill() {
   });
   await step('countries', async () => {
     if (await orNull(`/v1/apps/${app.id}/appAvailabilityV2`)) return ' (already set, left as they are)';
-    await api('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { ...rel, territoryAvailabilities: { data: lands.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}` })) } } },
-      included: lands.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}`, attributes: { available: true }, relationships: { territory: ref('territories', t) } })) });
+    await api('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { ...rel, territoryAvailabilities: { data: all.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}` })) } } },
+      included: all.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}`, attributes: { available: lands.includes(t) }, relationships: { territory: ref('territories', t) } })) });
     return `: ${lands.length}, without ${c.skipCountries.join(' and ')}`;
   });
 
