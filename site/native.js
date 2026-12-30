@@ -5,7 +5,7 @@ const Native = (() => {
   return {
     async start(key) {
       try { const { value } = await Prefs.get({ key }); if (value) localStorage.setItem(key, value); } catch (e) { console.warn('No saved progress', e); }
-      const s = document.createElement('script'); s.src = 'game.js'; document.body.append(s);
+      const s = document.createElement('script'); s.src = 'game.js'; s.onload = () => Ads.start(); document.body.append(s);
     },
     save(key, value) { writing = writing.then(() => Prefs.set({ key, value })).catch(() => {}); return writing; },
     buzz(style) { Haptics.impact({ style }).catch(() => {}); },

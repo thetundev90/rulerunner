@@ -6,10 +6,12 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Saved progress ---------- */
 const KEY = 'rule-runner-1';
-const save = { best: 0, days: {}, coins: 0, own: ['plain'], skin: 'plain', music: true, sound: true, slow: false, labels: false, seen: {} };
+const save = { best: 0, days: {}, coins: 0, own: ['plain'], skin: 'plain', music: true, sound: true, slow: false, labels: false, seen: {}, shop: {} };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const native = typeof Native === 'undefined' ? null : Native; // set inside the iPhone app, see native.js
-const store = () => { const j = JSON.stringify(save); try { localStorage.setItem(KEY, j); } catch (e) {} if (native) native.save(KEY, j); };
+const store = () => { const j = JSON.stringify(save); try { localStorage.setItem(KEY, j); } catch (e) {} return native ? native.save(KEY, j) : Promise.resolve(); };
+const ads = window.Ads, shop = window.Shop;                                          // iPhone app only, see ads.js and shop.js
+const onward = f => ads ? ads.next(f) : f();                                          // leaving the result screen
 const buzz = hard => { if (native) native.buzz(hard ? 'HEAVY' : 'LIGHT'); else if (hard && navigator.vibrate) try { navigator.vibrate(70); } catch (e) {} };
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
@@ -20,6 +22,8 @@ const SKINS = [
   { id: 'crate', name: 'Fragile crate', cost: 350, box: '#b46a3a', band: '#7b4022', cap: '#e5382c', shoe: '#17265c' },
   { id: 'night', name: 'Night post', cost: 500, box: '#33408f', band: '#ffc928', cap: '#17265c', shoe: '#ffc928' },
   { id: 'gold', name: 'Gold delivery', cost: 900, box: '#ffc928', band: '#fff', cap: '#17265c', shoe: '#e5382c' },
+  { id: 'comet', name: 'Comet mail', plus: true, box: '#5b2fc9', band: '#7df0ff', cap: '#ff5fa2', shoe: '#7df0ff' },
+  { id: 'melon', name: 'Melon crate', plus: true, box: '#ff5a6e', band: '#2fae63', cap: '#1d7a45', shoe: '#17265c' },
 ];
 const skin = () => SKINS.find(s => s.id === save.skin) || SKINS[0];
 
@@ -234,6 +238,7 @@ function begin(daily) {
   const seed = daily ? today() : (Math.random() * 2 ** 32) >>> 0;
   game = { daily, next: Rules.course(seed), gates: [], dist: 0, lane: 1, x: 0, y: 0, vy: 0, duck: 0, safe: 0, slow: 0, clock: 0, dash: 0, lives: MAX, score: 0, streak: 0, top: 0, passed: 0, coins: 0, run: 0, rules: 0, v: 13, miss: null, slowMode: save.slow, marks: [] };
   while (game.gates.length < 3) addGate();
+  if (ads) ads.home(false);
   mode = 'run'; ['home', 'over', 'settings', 'wardrobe'].forEach(i => $(i).hidden = true); $('hud').hidden = false;
   lives(); score(); $('streak').textContent = ''; $('tip').className = '';
   Sound.start(); Sound.tempo(112); Sound.music(true);
@@ -317,7 +322,7 @@ function finish() {
   mode = 'over'; Sound.music(false); setTimeout(() => Sound.fx('over'), 350);
   const g = game, k = today(), old = g.daily ? save.days[k] || 0 : save.best, best = g.score > old;
   if (best) { if (g.daily) save.days = { [k]: g.score }; else save.best = g.score; }
-  save.coins += g.coins; store();
+  save.coins += g.coins - (g.banked || 0); g.banked = g.coins; store(); if (ads && g.passed) ads.roundOver();
   setTimeout(() => {
     if (game !== g || mode !== 'over') return;
     $('hud').hidden = true; $('news').hidden = true;
@@ -328,8 +333,14 @@ function finish() {
     if (m) {
       $('oRule').textContent = m.rule.text; $('oCards').replaceChildren(...m.cards.map((c, i) => { const f = document.createElement('figure'); f.className = i === m.safe ? 'safe' : ''; f.append(drawStamp(document.createElement('canvas'), c), i === m.safe ? 'This one' : i === g.lane ? 'You' : ''); return f; }));
     }
+    $('oHelp').textContent = ''; if (shop && !g.daily && !g.helped && g.why !== 'quit') shop.offer($('oHelp'), 'Keep running', revive); // never on the daily route: it is the same for everyone
     $('over').hidden = false;
   }, 1150);
+}
+function revive() { // iPhone app: a second chance, once per run
+  const g = game; g.helped = true; g.lives = MAX; g.fall = 0; g.safe = 2.5; g.slow = .8; g.miss = null; g.y = g.vy = g.duck = g.dash = 0;
+  $('over').hidden = true; $('hud').hidden = false; mode = 'run'; lives(); $('streak').textContent = '';
+  Sound.start(); Sound.music(true); showRule(g.gates.find(q => !q.done), true);
 }
 
 /* ---------- Controls ---------- */
@@ -368,11 +379,13 @@ addEventListener('keydown', e => {
 /* ---------- Screens ---------- */
 const plural = n => `${n.toLocaleString()} gold stamp${n === 1 ? '' : 's'}`;
 function home() {
+  if (ads) ads.home(true);
   clear(); mode = 'home'; Sound.music(false); ['over', 'settings', 'wardrobe', 'hud', 'news'].forEach(i => $(i).hidden = true); $('home').hidden = false;
   const d = save.days[today()]; $('dailyInfo').textContent = d ? 'Today: ' + d.toLocaleString() : 'Same for everyone'; $('coinInfo').textContent = plural(save.coins);
   $('bestInfo').textContent = save.best ? 'Best run: ' + save.best.toLocaleString() : 'No runs yet';
 }
 function settings(paused) {
+  if (ads) ads.home(false);
   $('setTitle').textContent = paused ? 'Paused' : 'Settings'; $('sBack').textContent = paused ? 'Keep running' : 'Done'; $('sQuit').hidden = !paused;
   $('oMusic').checked = save.music; $('oSound').checked = save.sound; $('oSlow').checked = save.slow; $('oLabels').checked = save.labels;
   $('oSlow').disabled = paused; $('oSlow').closest('label').hidden = paused; $('settings').hidden = false; $('home').hidden = true;
@@ -380,19 +393,21 @@ function settings(paused) {
 function pause() { if (mode !== 'run') return; mode = 'pause'; Sound.music(false); $('news').hidden = true; newsTimer = 0; settings(true); }
 function resume() { $('settings').hidden = true; mode = 'run'; game.slow = .8; Sound.start(); Sound.music(true); }
 function wardrobe() {
+  if (ads) ads.home(false);
   mode = 'wardrobe'; $('home').hidden = true; $('wardrobe').hidden = false; $('wCoins').textContent = `You have ${plural(save.coins)}. Pick them up as you run.`;
-  $('skins').innerHTML = SKINS.map(s => { const own = save.own.includes(s.id), on = save.skin === s.id;
-    return `<button data-id="${s.id}" class="${on ? 'on' : ''}"><svg viewBox="0 0 46 50"><path d="M5 14h36v32H5z" fill="${s.box}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M19 15h8v30h-8z" fill="${s.band}"/><path d="M10 4h26v10H10z" fill="${s.cap}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M9 47h10M27 47h10" stroke="${s.shoe}" stroke-width="5" stroke-linecap="round"/></svg>${s.name}<small>${on ? 'Wearing' : own ? 'Yours' : s.cost + ' stamps'}</small></button>`; }).join('');
+  $('skins').innerHTML = SKINS.filter(s => shop || !s.plus).map(s => { const own = s.plus ? save.shop.plus : save.own.includes(s.id), on = save.skin === s.id;
+    return `<button data-id="${s.id}" class="${on ? 'on' : ''}"><svg viewBox="0 0 46 50"><path d="M5 14h36v32H5z" fill="${s.box}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M19 15h8v30h-8z" fill="${s.band}"/><path d="M10 4h26v10H10z" fill="${s.cap}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M9 47h10M27 47h10" stroke="${s.shoe}" stroke-width="5" stroke-linecap="round"/></svg>${s.name}<small>${on ? 'Wearing' : own ? 'Yours' : s.plus ? 'With Plus' : s.cost + ' stamps'}</small></button>`; }).join('');
 }
 $('skins').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const s = SKINS.find(k => k.id === b.dataset.id);
-  if (!save.own.includes(s.id)) { if (save.coins < s.cost) { $('wCoins').textContent = `${s.name} needs ${s.cost - save.coins} more gold stamps.`; return; } save.coins -= s.cost; save.own.push(s.id); Sound.fx('good'); }
+  if (s.plus) { if (!save.shop.plus) return shop.open(wardrobe); }
+  else if (!save.own.includes(s.id)) { if (save.coins < s.cost) { $('wCoins').textContent = `${s.name} needs ${s.cost - save.coins} more gold stamps.`; return; } save.coins -= s.cost; save.own.push(s.id); Sound.fx('good'); }
   save.skin = s.id; store(); dress(); wardrobe();
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Sound.start(); f(); });
 on('play', () => begin(false)); on('daily', () => begin(true)); on('wrap', wardrobe); on('wBack', home); on('opts', () => settings(false));
 on('sBack', () => mode === 'pause' ? resume() : home()); on('sQuit', () => { $('settings').hidden = true; game.why = 'quit'; finish(); });
-on('again', () => begin(game.daily)); on('oHome', home); on('pause', pause);
+on('again', () => onward(() => begin(game.daily))); on('oHome', () => onward(home)); on('pause', pause);
 [['oMusic', 'music'], ['oSound', 'sound'], ['oSlow', 'slow'], ['oLabels', 'labels']].forEach(([id, k]) => $(id).addEventListener('change', e => {
   save[k] = e.target.checked; store(); if (k === 'music' || k === 'sound') Sound.set(k, save[k]);
   if (k === 'labels') { forgetFaces(); if (game) game.gates.forEach(g => g.stamps.forEach((m, i) => m.material = face(g.cards[i]))); }
@@ -496,6 +511,7 @@ function loop(t) {
 }
 self.rrTest = { act, get game() { return game; }, get mode() { return mode; }, photo(p) { photo = p; }, // photo: fixed camera for tools/make-icon.js
   tick(s) { for (let i = 0; i < s * 60; i++) frame(1 / 60, performance.now() / 1000 + i / 60); } };
+if (shop) { shop.start({ state: save.shop, keep: store, grant(p) { save.coins += p.stamps; } }); $('wShop').hidden = false; on('wShop', () => shop.open(wardrobe)); }
 home(); requestAnimationFrame(loop);
 // Stamps drawn before the font arrives would use a fallback, so load it and redraw.
 if (document.fonts) document.fonts.load('900 40px Grandstander').then(() => { forgetFaces(); if (game) game.gates.forEach(g => g.stamps.forEach((m, i) => m.material = face(g.cards[i]))); }).catch(() => {});
