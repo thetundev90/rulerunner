@@ -19,7 +19,7 @@ Every push to `main` is tested, built on a GitHub Mac and sent to TestFlight. Se
 
 1. [Register an App ID](https://developer.apple.com/account/resources/identifiers/list) with the bundle id `com.samirovsky.rulerunner`.
 2. [Add a new iOS app](https://appstoreconnect.apple.com/apps) with that bundle id.
-3. In this repository's [Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), add `ASC_KEY_P8` (the full text of the App Store Connect key file, a team key with Admin access), `ASC_KEY_ID` and `ASC_ISSUER_ID`.
+3. In this repository's [Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) (or in an environment named `prod`), add `ASC_KEY_P8` (the full text of the App Store Connect key file, a team key with Admin access), `ASC_KEY_ID` and `ASC_ISSUER_ID`.
 4. In Actions, open iPhone app and press Run workflow.
 
 Until the secrets exist, the pipeline only checks that the app builds. Never commit the key file: this repository is public.

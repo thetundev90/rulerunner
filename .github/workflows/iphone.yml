@@ -34,6 +34,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     concurrency: iphone
+    environment: prod # the Apple secrets can live here or in the repository
     env:
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' }}
       MODE: ${{ inputs.mode || 'testflight' }}
