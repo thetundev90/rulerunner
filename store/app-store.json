@@ -11,7 +11,7 @@
     "CHN",
     "VNM"
   ],
-  "ageRatingConfirmed": false,
+  "ageRatingConfirmed": true,
   "ageRating": {
     "advertising": true,
     "gambling": false,
