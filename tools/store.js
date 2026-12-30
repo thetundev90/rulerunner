@@ -1,4 +1,4 @@
-// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register | fill
+// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register | fill | testers
 // It never submits the app for review. Apple has no API for creating the app record, the privacy answers or the agreements.
 const { token } = require('./check-apple.js'), { appId, appName } = require('../capacitor.config.json');
 async function api(method, path, body) {
@@ -122,6 +122,21 @@ async function fill() {
   if (failed) throw new Error(`${failed} steps failed, see above. The rest is filled in.`);
   console.log('Done. Anything marked SKIP above is still missing. Nothing was submitted.');
 }
-const jobs = { inspect, register, fill };
+// Lets the owner of the Apple account test every TestFlight build. Prints no names or addresses: these logs are public.
+async function testers() {
+  const app = (await get(`/v1/apps?limit=200&filter[bundleId]=${appId}`)).data.find(a => a.attributes.bundleId === appId);
+  let group = (await get(`/v1/betaGroups?filter[app]=${app.id}&filter[isInternalGroup]=true&limit=50`)).data[0];
+  if (!group) group = (await api('POST', '/v1/betaGroups', { data: { type: 'betaGroups', attributes: { name: 'Owner', isInternalGroup: true, hasAccessToAllBuilds: true }, relationships: { app: ref('apps', app.id) } } })).data;
+  console.log('Internal group is there, gets every build:', group.attributes.hasAccessToAllBuilds);
+  const owner = (await get('/v1/users?filter[roles]=ACCOUNT_HOLDER&limit=5')).data[0]?.attributes;
+  if (!owner) throw new Error('No account holder found');
+  const inGroup = (await get(`/v1/betaGroups/${group.id}/betaTesters?limit=200`)).data.some(t => t.attributes.email?.toLowerCase() === owner.username.toLowerCase());
+  if (!inGroup) await api('POST', '/v1/betaTesters', { data: { type: 'betaTesters', attributes: { email: owner.username, firstName: owner.firstName, lastName: owner.lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: group.id }] } } } })
+    .catch(e => { throw new Error(e.message.split(owner.username).join('(owner)')); });
+  console.log(inGroup ? 'The owner is already a tester.' : 'Added the owner as a tester.');
+  const builds = (await get(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3&include=buildBetaDetail`));
+  for (const b of builds.data) console.log('Build', b.attributes.version, b.attributes.processingState, (builds.included || []).find(d => d.id === b.relationships.buildBetaDetail?.data?.id)?.attributes.internalBuildState || '');
+}
+const jobs = { inspect, register, fill, testers };
 if (!Object.hasOwn(jobs, process.argv[2])) { console.error('Use one of: ' + Object.keys(jobs).join(', ')); process.exit(1); }
 jobs[process.argv[2]]().catch(e => { console.log('::error::' + e.message); process.exit(1); });

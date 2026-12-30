@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       do:
-        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it
+        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; testers adds the account owner to TestFlight
         type: choice
-        options: [inspect, register, fill]
+        options: [inspect, register, fill, testers]
 permissions:
   contents: read
 concurrency: store
