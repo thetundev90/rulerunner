@@ -6,7 +6,7 @@
     "fullScreen": "ca-app-pub-3940256099942544/4411468910",
     "rewarded": "ca-app-pub-3940256099942544/1712485313"
   },
-  "real": { "app": "", "banner": "", "fullScreen": "", "rewarded": "" },
+  "real": { "app": "ca-app-pub-5159074935268135~5179412004", "banner": "ca-app-pub-5159074935268135/4987840312", "fullScreen": "ca-app-pub-5159074935268135/5313620860", "rewarded": "ca-app-pub-5159074935268135/3375375745" },
   "support": "games@mail.codeinterview.dev",
   "privacy": "https://thetundev90.github.io/rule-runner/privacy/"
 }
