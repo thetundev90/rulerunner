@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rule Runner</title>
+<meta name="claude:search" content="Rule Runner, a 3D endless lane runner that is also a brain game. A parcel with legs runs down a mail belt; swipe between three lanes and run through the one postage stamp that fits the current rule, such as even numbers or red but not a star. Rules keep changing. Has a daily route, jumps, dashes and outfits to unlock. Works on phones and with arrow keys.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Rule Runner game"></canvas>
+
+<div id="hud" hidden>
+  <div class="top">
+    <div id="score">0</div>
+    <div id="lives" aria-label="Lives"></div>
+    <button id="pause" class="round" aria-label="Pause"><i></i><i></i></button>
+  </div>
+  <div id="rule"><div id="ruleText"></div><canvas id="ref" width="96" height="114" hidden></canvas><div id="pips"></div></div>
+  <div id="streak"></div>
+  <div id="pop"></div>
+  <div id="tip"></div>
+</div>
+
+<div id="news" hidden><p>New rule</p><h2 id="newsText"></h2></div>
+
+<section id="home">
+  <header><h1>Rule<br>Runner</h1><p>Run through the one stamp that fits the rule. The rule won’t stay put.</p></header>
+  <footer>
+    <button id="play" class="big">Run</button>
+    <div class="row">
+      <button id="daily" class="mid">Daily route<small id="dailyInfo"></small></button>
+      <button id="wrap" class="mid">Outfits<small id="coinInfo"></small></button>
+    </div>
+    <div class="row foot"><span id="bestInfo"></span><button id="opts" class="link">Settings</button></div>
+  </footer>
+</section>
+
+<section id="wardrobe" class="sheet" hidden>
+  <h2>Outfits</h2><p id="wCoins"></p>
+  <div id="skins"></div>
+  <button id="wBack" class="mid">Done</button>
+</section>
+
+<section id="settings" class="sheet" hidden>
+  <h2 id="setTitle">Settings</h2>
+  <label><span>Music</span><input type="checkbox" id="oMusic"></label>
+  <label><span>Sound effects</span><input type="checkbox" id="oSound"></label>
+  <label><span>Slower pace<small>Scores count half</small></span><input type="checkbox" id="oSlow"></label>
+  <label><span>Write colour names on stamps<small>Helps if some colours look alike</small></span><input type="checkbox" id="oLabels"></label>
+  <button id="sBack" class="big">Done</button>
+  <button id="sQuit" class="link" hidden>End this run</button>
+</section>
+
+<section id="over" class="sheet" hidden>
+  <h2 id="oTitle"></h2>
+  <div id="oScore"></div>
+  <p id="oStats"></p>
+  <div id="recap"><p id="oRule"></p><div id="oCards"></div></div>
+  <button id="again" class="big">Run again</button>
+  <button id="oHome" class="link">Home</button>
+</section>
+<p id="fail" hidden>This game needs 3D graphics (WebGL), and this browser has them turned off. Try another browser.</p>
+
+<script src="three.min.js"></script>
+<script src="rules.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

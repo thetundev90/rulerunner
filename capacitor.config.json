@@ -1,0 +1,1 @@
+{ "appId": "com.samirovsky.rulerunner", "appName": "Rule Runner", "webDir": "www", "backgroundColor": "#59c3d3", "ios": { "contentInset": "never", "scrollEnabled": false } }

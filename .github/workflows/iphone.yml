@@ -1,0 +1,58 @@
+# Tests every change. On main it then builds the iPhone app on a GitHub Mac and sends it to TestFlight.
+# Until the Apple key is saved it only checks that the app builds. The steps are in tools/build-ios.sh.
+# Secrets: ASC_KEY_P8 (text of the key file), ASC_KEY_ID, ASC_ISSUER_ID. Optional variable: APPLE_TEAM_ID.
+name: iPhone app
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'store/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to do with the build
+        type: choice
+        options: [testflight, test, public]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm test
+  iphone:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 40
+    concurrency: iphone
+    env:
+      HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' }}
+      MODE: ${{ inputs.mode || 'testflight' }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Test build only
+        if: env.HAS_KEY == 'false' || env.MODE == 'test'
+        run: tools/build-ios.sh test
+      - name: Build, sign and send to Apple
+        if: env.HAS_KEY == 'true' && env.MODE != 'test'
+        env:
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: tools/build-ios.sh "$MODE"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: build-log, path: build/xcodebuild.log, if-no-files-found: ignore }
