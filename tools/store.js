@@ -59,7 +59,7 @@ async function fill() {
 
   await step('content rights', () => patch('apps', app.id, { contentRightsDeclaration: 'DOES_NOT_USE_THIRD_PARTY_CONTENT' }).then(() => ''));
   const info = (await get(`/v1/apps/${app.id}/appInfos`)).data[0];
-  await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', c.subcategories[0]), primarySubcategoryTwo: ref('appCategories', c.subcategories[1]) }).then(() => ''));
+  await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', c.subcategories[0]), primarySubcategoryTwo: ref('appCategories', c.subcategories[1]), secondaryCategory: ref('appCategories', 'ENTERTAINMENT') }).then(() => ''));
   await step('subtitle and privacy link', async () => {
     const l = (await get(`/v1/appInfos/${info.id}/appInfoLocalizations`)).data[0];
     await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl });
@@ -79,7 +79,7 @@ async function fill() {
     else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: ref('appStoreVersions', v.id) } } });
   });
   const text = (await get(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data[0];
-  await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), supportUrl: c.supportUrl, marketingUrl: c.marketingUrl }).then(() => ''));
+  await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), promotionalText: line('Promotional text'), supportUrl: c.supportUrl, marketingUrl: c.marketingUrl }).then(() => ''));
   for (const [dir, screenshotDisplayType] of [['6.9-inch', 'APP_IPHONE_67'], ['6.3-inch', 'APP_IPHONE_61']]) if (!fs.existsSync(path.join(root, 'store/screenshots', dir))) console.log(`SKIP  ${dir} screenshots: none in store/screenshots yet`);
   else await step(dir + ' screenshots', async () => {
     let set = (await get(`/v1/appStoreVersionLocalizations/${text.id}/appScreenshotSets`)).data.find(s => s.attributes.screenshotDisplayType === screenshotDisplayType);

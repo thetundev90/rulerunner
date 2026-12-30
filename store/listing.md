@@ -4,8 +4,10 @@ The **App Store page** workflow on GitHub reads this file and `app-store.json`, 
 
 - **Name (30 max):** Rule Runner
 - **Subtitle (30 max):** Beat the rule before the gate
+- **Second category:** Entertainment
 - **Category:** Games, with Action and Puzzle
 - **Keywords (100 bytes max):** brain,logic,reflex,lane,endless,focus,memory,stamps,mail,parcel,offline,numbers,shapes,swipe
+- **Promotional text (170 max):** Read the rule, pick the stamp, keep running. The rule changes at every gate, so your eyes and your thumbs both have to keep up. How far can you carry the mail?
 - **Price:** free, in every country except mainland China and Vietnam, which want a local licence for games
 - **Copyright:** the year and the owner's name, in `app-store.json`
 - **Links:** in `app-store.json`
