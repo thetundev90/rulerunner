@@ -1,13 +1,14 @@
 #!/bin/bash
-# Builds the iPhone app on a Mac with Xcode 26 or later. Usage: tools/build-ios.sh test | testflight | public
+# Builds the iPhone app on a Mac with Xcode 26 or later. Usage: tools/build-ios.sh test | sign | testflight | public
 #   test        only checks that the app builds; needs no Apple account
+#   sign        also signs it with your Apple account, but sends nothing
 #   testflight  signs it and sends it to Apple, for your own testers only
 #   public      the same, but the build may go on the public App Store
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
-mode=${1:?test, testflight or public}
-case $mode in test|testflight|public) ;; *) echo "Unknown: $mode"; exit 1 ;; esac
+mode=${1:?test, sign, testflight or public}
+case $mode in test|sign|testflight|public) ;; *) echo "Unknown: $mode"; exit 1 ;; esac
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 team=
 if [ "$mode" = public ]; then node tools/check-release.js; fi
@@ -15,7 +16,7 @@ if [ "$mode" != test ]; then
   # A pasted secret often ends in a space or a new line, which Apple refuses.
   export APP_STORE_CONNECT_KEY_IDENTIFIER=$(printf %s "$APP_STORE_CONNECT_KEY_IDENTIFIER" | tr -d '[:space:]')
   export APP_STORE_CONNECT_ISSUER_ID=$(printf %s "$APP_STORE_CONNECT_ISSUER_ID" | tr -d '[:space:]')
-  team=$(node tools/check-apple.js)
+  team=$(node tools/check-apple.js "$mode")
 fi
 
 npm ci --ignore-scripts
@@ -38,8 +39,9 @@ if [ "$mode" = test ]; then exit 0; fi
 printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$work/key.p8"
 sed "s/TEAM_ID/$team/" ios/ExportOptions.plist > "$work/export.plist"
 if [ "$mode" = public ]; then /usr/libexec/PlistBuddy -c 'Delete :testFlightInternalTestingOnly' "$work/export.plist"; fi
+if [ "$mode" = sign ]; then /usr/libexec/PlistBuddy -c 'Set :destination export' "$work/export.plist"; fi
 xcodebuild -exportArchive -archivePath "$work/app.xcarchive" -exportPath "$work/out" \
   -exportOptionsPlist "$work/export.plist" -allowProvisioningUpdates \
   -authenticationKeyPath "$work/key.p8" -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
   -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
-echo "Sent to Apple"
+if [ "$mode" = sign ]; then ls "$work/out"; echo "Signed, nothing sent"; else echo "Sent to Apple"; fi
