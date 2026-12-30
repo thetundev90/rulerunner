@@ -1,0 +1,41 @@
+{
+  "privacyUrl": "https://thetundev90.github.io/rule-runner/privacy/",
+  "supportUrl": "https://thetundev90.github.io/support/",
+  "marketingUrl": "https://thetundev90.github.io/rule-runner/",
+  "copyright": "",
+  "subcategories": [
+    "GAMES_ACTION",
+    "GAMES_PUZZLE"
+  ],
+  "skipCountries": [
+    "CHN",
+    "VNM"
+  ],
+  "ageRatingConfirmed": true,
+  "ageRating": {
+    "advertising": true,
+    "gambling": false,
+    "lootBox": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false,
+    "messagingAndChat": false,
+    "socialMedia": false,
+    "healthOrWellnessTopics": false,
+    "parentalControls": false,
+    "ageAssurance": false,
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealistic": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "gamblingSimulated": "NONE",
+    "contests": "NONE"
+  },
+  "purchases": []
+}
