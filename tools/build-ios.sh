@@ -11,7 +11,12 @@ case $mode in test|testflight|public) ;; *) echo "Unknown: $mode"; exit 1 ;; esa
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 team=
 if [ "$mode" = public ]; then node tools/check-release.js; fi
-if [ "$mode" != test ]; then team=$(node tools/check-apple.js); fi
+if [ "$mode" != test ]; then
+  # A pasted secret often ends in a space or a new line, which Apple refuses.
+  export APP_STORE_CONNECT_KEY_IDENTIFIER=$(printf %s "$APP_STORE_CONNECT_KEY_IDENTIFIER" | tr -d '[:space:]')
+  export APP_STORE_CONNECT_ISSUER_ID=$(printf %s "$APP_STORE_CONNECT_ISSUER_ID" | tr -d '[:space:]')
+  team=$(node tools/check-apple.js)
+fi
 
 npm ci --ignore-scripts
 npm run sync

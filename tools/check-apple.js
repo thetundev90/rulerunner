@@ -8,11 +8,22 @@ function token(env, now = Math.floor(Date.now() / 1000)) {
 }
 async function get(what) {
   const r = await fetch('https://api.appstoreconnect.apple.com/v1/' + what, { headers: { authorization: 'Bearer ' + token(process.env) } });
-  if (r.status === 401) throw new Error('Apple refused the key. Check the key, key id and issuer id.');
+  if (r.status === 401) throw new Error('Apple refused the key. All three values have the right shape, so they do not belong together or the key was revoked.');
   if (!r.ok) throw new Error(`Apple answered ${r.status}: ${(await r.json().catch(() => ({}))).errors?.[0]?.detail || 'no detail'}`);
   return (await r.json()).data.map(x => x.attributes);
 }
+// Says which value has the wrong shape, without printing any of them.
+function problems(env) {
+  const out = [];
+  if (!/^[A-Z0-9]{10}$/.test(env.APP_STORE_CONNECT_KEY_IDENTIFIER || '')) out.push('The key id (ASC_KEY_ID) should be 10 capital letters and digits.');
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(env.APP_STORE_CONNECT_ISSUER_ID || '')) out.push('The issuer id (ASC_ISSUER_ID) should look like 8-4-4-4-12 letters and digits.');
+  try { if (crypto.createPrivateKey(env.APP_STORE_CONNECT_PRIVATE_KEY).asymmetricKeyDetails.namedCurve !== 'prime256v1') throw 0; }
+  catch { out.push('The key (ASC_KEY_P8) should be the whole text of the .p8 file, with its BEGIN and END lines.'); }
+  return out;
+}
 async function main() {
+  const wrong = problems(process.env);
+  if (wrong.length) throw new Error(wrong.join(' '));
   // The filters also match longer names, so the exact one is picked here.
   const id = (await get('bundleIds?limit=200&filter[identifier]=' + appId)).find(a => a.identifier === appId);
   if (!id) throw new Error(`Register the bundle id ${appId} in your Apple developer account first.`);
@@ -20,4 +31,4 @@ async function main() {
   console.log(process.env.APPLE_TEAM_ID || id.seedId);
 }
 if (require.main === module) main().catch(e => { console.error('ERROR: ' + e.message); process.exit(1); });
-module.exports = { token };
+module.exports = { token, problems };
