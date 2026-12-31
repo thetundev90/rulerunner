@@ -1,0 +1,29 @@
+# Checks the App Clip: plays it in an iPhone simulator, and builds the whole app with the clip inside. Uses no secrets and sends nothing to Apple.
+name: App Clip
+on:
+  pull_request:
+    paths: ['ios/App/**', 'site/**', 'tools/clip-scenes.js', 'tools/check-clip.sh', '.github/workflows/app-clip.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-clip-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-26-intel    # the same as iphone.yml
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [play, build]
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts && npm run sync
+      - run: tools/check-clip.sh ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'clip-${{ matrix.part }}', path: build/clip }

@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       do:
-        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; check lists what a review still needs; submit sends the game to Apple's review; testers adds the account owner to TestFlight
+        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; check lists what a review still needs; submit sends the game to Apple's review; testers adds the account owner to TestFlight; clip lets testers open the App Clip of a build
         type: choice
-        options: [inspect, register, fill, testers, check, submit]
+        options: [inspect, register, fill, testers, clip, check, submit]
       build:
-        description: build number to submit; empty takes the newest public build
+        description: build number for submit or clip; empty takes the newest public build
         type: string
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: node tools/store.js "$DO"
+      - run: node tools/store.js "$DO" "$BUILD"
         env:
           DO: ${{ inputs.do }}
           BUILD: ${{ inputs.build }}
