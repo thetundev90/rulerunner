@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "B07E52DE5425D3A9E449C668"
+               BlueprintIdentifier = "1AA4B38294CF519D1E4B6F98"
                BuildableName = "Clip"
                BlueprintName = "Clip"
                ReferencedContainer = "container:App.xcodeproj">
@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0229BF34EF291419ACE221B8"
+               BlueprintIdentifier = "C29111D970A15C5B77E6619B"
                BuildableName = "ClipUITests.xctest"
                BlueprintName = "ClipUITests"
                ReferencedContainer = "container:App.xcodeproj">
@@ -44,7 +44,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "B07E52DE5425D3A9E449C668"
+            BlueprintIdentifier = "1AA4B38294CF519D1E4B6F98"
             BuildableName = "Clip"
             BlueprintName = "Clip"
             ReferencedContainer = "container:App.xcodeproj">
@@ -55,7 +55,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0229BF34EF291419ACE221B8"
+               BlueprintIdentifier = "C29111D970A15C5B77E6619B"
                BuildableName = "ClipUITests.xctest"
                BlueprintName = "ClipUITests"
                ReferencedContainer = "container:App.xcodeproj">
@@ -77,7 +77,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "B07E52DE5425D3A9E449C668"
+            BlueprintIdentifier = "1AA4B38294CF519D1E4B6F98"
             BuildableName = "Clip"
             BlueprintName = "Clip"
             ReferencedContainer = "container:App.xcodeproj">
@@ -94,7 +94,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "B07E52DE5425D3A9E449C668"
+            BlueprintIdentifier = "1AA4B38294CF519D1E4B6F98"
             BuildableName = "Clip"
             BlueprintName = "Clip"
             ReferencedContainer = "container:App.xcodeproj">
