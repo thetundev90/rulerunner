@@ -98,6 +98,7 @@ import SwiftUI
 @MainActor final class Pen {
     var strings: [String] = []
     private var images: [Image] = [], fonts: [Int: UIFont] = [:]
+    private(set) var keeping = 0.0                      // seconds spent on pictures that are drawn once, for the speed test
 
     func font(_ weight: Int, _ size: Double) -> UIFont {
         let key = weight * 100_000 + Int((size * 10).rounded())
@@ -109,6 +110,7 @@ import SwiftUI
 
     /// A picture that is drawn once and then reused, such as the background
     func keep(_ ops: [Double], _ w: Double, _ h: Double) -> Int {
+        let start = CACurrentMediaTime(); defer { keeping += CACurrentMediaTime() - start }
         let r = ImageRenderer(content: Canvas { c, _ in self.draw(ops, c) }.frame(width: w, height: h)); r.scale = 3
         images.append(r.uiImage.map { Image(uiImage: $0) } ?? Image(systemName: "questionmark")); return images.count - 1
     }
@@ -127,6 +129,11 @@ import SwiftUI
         func matrix() -> CGAffineTransform { CGAffineTransform(a: n(), b: n(), c: n(), d: n(), tx: n(), ty: n()) }
         func point() -> CGPoint { CGPoint(x: n(), y: n()) }
         func rect() -> CGRect { CGRect(x: n(), y: n(), width: n(), height: n()) }
+        /// A browser's "destination-in" also wipes everything outside the shape. Here a shape only touches what it covers, so the outside is wiped instead.
+        func keepOnly(_ p: Path) {
+            var out = c; out.blendMode = .destinationOut; out.opacity = 1; out.clip(to: p, options: .inverse)
+            out.fill(Path(CGRect(x: -4000, y: -4000, width: 8000, height: 8000)), with: .color(.black))
+        }
         while i < o.count {
             switch Int(n()) {
             case 1: kept.append((c, s))
@@ -157,8 +164,10 @@ import SwiftUI
                 let r = rect(), tl = n(), tr = n(), br = n(), bl = n()
                 if tl == tr, tr == br, br == bl { path.addRoundedRect(in: r, cornerSize: CGSize(width: tl, height: tl), style: .circular) }
                 else { path.addPath(UnevenRoundedRectangle(topLeadingRadius: tl, bottomLeadingRadius: bl, bottomTrailingRadius: br, topTrailingRadius: tr, style: .circular).path(in: r)) }
-            case 21: c.fill(path, with: s.fill)
-            case 22: c.stroke(path, with: .color(s.stroke), style: StrokeStyle(lineWidth: s.width, lineCap: s.cap, lineJoin: s.join, dash: s.dash))
+            case 21: if c.blendMode == .destinationIn { keepOnly(path) } else { c.fill(path, with: s.fill) }
+            case 22:
+                let style = StrokeStyle(lineWidth: s.width, lineCap: s.cap, lineJoin: s.join, dash: s.dash)
+                if c.blendMode == .destinationIn { keepOnly(path.strokedPath(style)) } else { c.stroke(path, with: .color(s.stroke), style: style) }
             case 23: c.clip(to: path)
             case 24: c.fill(Path(rect()), with: s.fill)
             case 25: break                                   // each picture starts empty

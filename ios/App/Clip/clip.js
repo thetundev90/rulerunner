@@ -19,18 +19,17 @@ const FX = {
 const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, srgb = v => Math.round(255 * Math.min(1, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055));
 const rgb = h => { h = h.slice(1); if (h.length < 4) h = [...h].map(k => k + k).join(''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }, hex = a => '#' + a.map(v => v.toString(16).padStart(2, '0')).join('');
 const SUN = [-5, 9, 6].map(v => v / Math.hypot(5, 9, 6)), LOW = rgb('#b9a5d8').map(lin);
-const lit = (c, x, y, z) => { const d = Math.max(0, x * SUN[0] + y * SUN[1] + z * SUN[2]) * 2, w = .5 + y / 2; return hex(rgb(c).map((v, i) => srgb(lin(v) * ((w + (1 - w) * LOW[i]) * 2.1 + d) / Math.PI))); };
-const face = (c, n, ...p) => ({ c: lit(c, ...n), p });
+const lits = new Map(), lit = (c, x, y, z) => { const id = c + x + ',' + y + ',' + z; let v = lits.get(id); if (!v) lits.set(id, v = shine(c, x, y, z)); return v; };
+const shine = (c, x, y, z) => { const d = Math.max(0, x * SUN[0] + y * SUN[1] + z * SUN[2]) * 2, w = .5 + y / 2; return hex(rgb(c).map((v, i) => srgb(lin(v) * ((w + (1 - w) * LOW[i]) * 2.1 + d) / Math.PI))); };
+// A flat side: its middle o, the directions u and v along it, the way it faces n, and the rectangles painted on it, as [left, bottom, right, top, colour]
+const flat = (o, u, v, n, list) => ({ o, u, v, n, k: n[0] * o[0] + n[1] * o[1] + n[2] * o[2], r: list.map(([a, b, w, h, c]) => [a - w / 2, b - h / 2, a + w / 2, b + h / 2, lit(c, ...n)]) });
 function box(w, h, d, c, x = 0, y = 0, z = 0, on = [], ry = 0) { // on: flat labels, as [side, u, v, width, height, colour]; side 0 is the one facing the camera
-  const a = w / 2, b = h / 2, e = d / 2, f = [], co = Math.cos(ry), si = Math.sin(ry), P = (X, Y, Z) => [x + X * co + Z * si, y + Y, z - X * si + Z * co], N = (X, Y, Z) => [X * co + Z * si, Y, -X * si + Z * co];
-  const SIDE = [[(u, v) => P(u, v, e), N(0, 0, 1), a], [(u, v) => P(a, v, -u), N(1, 0, 0), e], [(u, v) => P(-a, v, u), N(-1, 0, 0), e]];
-  SIDE.forEach(([q, n, r], s) => {
-    f.push(face(c, n, q(-r, -b), q(r, -b), q(r, b), q(-r, b)));
-    for (const [side, u, v, w2, h2, c2] of on) if (side === s) f.push(face(c2, n, q(u - w2 / 2, v - h2 / 2), q(u + w2 / 2, v - h2 / 2), q(u + w2 / 2, v + h2 / 2), q(u - w2 / 2, v + h2 / 2)));
-  });
-  f.push(face(c, [0, 1, 0], P(-a, b, e), P(a, b, e), P(a, b, -e), P(-a, b, -e)));
-  for (const [side, u, v, w2, h2, c2] of on) if (side === 3) f.push(face(c2, [0, 1, 0], P(u - w2 / 2, b, v + h2 / 2), P(u + w2 / 2, b, v + h2 / 2), P(u + w2 / 2, b, v - h2 / 2), P(u - w2 / 2, b, v - h2 / 2)));
-  return { f };
+  const a = w / 2, b = h / 2, e = d / 2, co = Math.cos(ry), si = Math.sin(ry), N = (X, Y, Z) => [X * co + Z * si, Y, -X * si + Z * co], P = (...q) => N(...q).map((k, i) => k + [x, y, z][i]);
+  const labels = (side, up = 1) => on.filter(q => q[0] === side).map(q => [q[1], q[2] * up, q[3], q[4], q[5]]);
+  return { f: [
+    flat(P(0, 0, e), N(1, 0, 0), [0, 1, 0], N(0, 0, 1), [[0, 0, w, h, c], ...labels(0)]), flat(P(a, 0, 0), N(0, 0, -1), [0, 1, 0], N(1, 0, 0), [[0, 0, d, h, c], ...labels(1)]),
+    flat(P(-a, 0, 0), N(0, 0, 1), [0, 1, 0], N(-1, 0, 0), [[0, 0, d, h, c], ...labels(2)]), flat(P(0, b, 0), N(1, 0, 0), N(0, 0, -1), [0, 1, 0], [[0, 0, w, d, c], ...labels(3, -1)]),
+  ] };
 }
 const shades = c => [lit(c, -.8, .1, .6), lit(c, 0, 0, 1), lit(c, .95, 0, .3), lit(c, 0, 1, 0)];
 const tube = (r0, r1, h, c, x = 0, y = 0, z = 0) => ({ r0, r1, a: [x, y, z], b: [x, y + h, z], s: shades(c) }); // y is the bottom
@@ -43,7 +42,7 @@ function house(c, roof, w, h, side) {
 }
 const tree = c => [tube(.26, .18, 2, '#8c5a3c'), ball(1.25, c, 0, 2.9, 0), ball(.85, c, .7, 2.3, .4)];
 const NEAR = [
-  [tube(1.12, 1.12, .35, INK), tube(1, 1, 3.0, '#e5382c', 0, .35), { f: [face('#ffffff', [0, 0, 1], [-.4, 1.3, 1], [.4, 1.3, 1], [.4, 2.25, 1], [-.4, 2.25, 1]), face(INK, [0, 0, 1], [-.55, 2.6, .95], [.55, 2.6, .95], [.55, 2.8, .95], [-.55, 2.8, .95])] }, tube(1.2, 1.2, .3, '#b9241b', 0, 3.25), ball(1.02, '#e5382c', 0, 3.6, 0, 1, .42)],
+  [tube(1.12, 1.12, .35, INK), tube(1, 1, 3.0, '#e5382c', 0, .35), { f: [flat([0, 0, 1], [1, 0, 0], [0, 1, 0], [0, 0, 1], [[0, 1.775, .8, .95, '#ffffff']]), flat([0, 0, .95], [1, 0, 0], [0, 1, 0], [0, 0, 1], [[0, 2.7, 1.1, .2, INK]])] }, tube(1.2, 1.2, .3, '#b9241b', 0, 3.25), ball(1.02, '#e5382c', 0, 3.6, 0, 1, .42)],
   [parcel('#d9984f', 3, 2.4, 3, 0, 0, 0), parcel('#ff9d5c', 2.2, 1.8, 2.2, .2, 2.4, 0, .4), parcel('#59a8ff', 1.4, 1.2, 1.4, -.2, 4.2, 0, .6)],
   [parcel('#ff7fa8', 2.2, 3.4, 2.2, 0, 0, 0, .3), parcel('#d9984f', 1.8, 1.3, 1.8, 1.7, 0, 1.3, -.2)], tree('#2fa866'), tree('#57c06b'),
   [tube(.14, .09, 5, INK), box(1.5, .12, .12, INK, .6, 5), ball(.34, '#ffe88f', 1.25, 4.7, 0)],
@@ -61,33 +60,53 @@ const TRUNK = [
 const SHOE = [box(.3, .2, .5, '#e5382c', 0, -.5, -.08)];
 
 // ---- camera
-let C = [0, 5.5, 8.6], F, R, U, f = 1, fogs = new Map();
+let C = [0, 5.5, 8.6], F, R, U, f = 1, fogs = new Map(), cx = 0, fx = 0, fy = 0, fz = 0, rx = 0, rz = 0, ux = 0, uy = 0, uz = 0, mx = 0, my = 0;
 function aim(x) {
   const sh = Math.sin(clock * 70) * shake * .35; C = [x * .62 + sh, 5.5, 8.6];
   const d = [x * .5 - C[0], 1.7 - 5.5, -9 - 8.6], n = Math.hypot(...d); F = d.map(v => v / n);
   const m = Math.hypot(F[2], F[0]); R = [-F[2] / m, 0, F[0] / m]; U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]]; f = H / 2 / Math.tan(zoom * Math.PI / 360);
+  cx = C[0]; [fx, fy, fz] = F; [rx, , rz] = R; [ux, uy, uz] = U; mx = W / 2; my = H / 2;
 }
-function eye(x, y, z) { x -= C[0]; y -= C[1]; z -= C[2]; const d = Math.max(.6, x * F[0] + y * F[1] + z * F[2]); return [W / 2 + (x * R[0] + z * R[2]) * f / d, H / 2 - (x * U[0] + y * U[1] + z * U[2] - d * d * .0011) * f / d, d]; } // the world bends down with distance
+function eye(x, y, z) { x -= cx; y -= 5.5; z -= 8.6; let d = x * fx + y * fy + z * fz; if (d < .6) d = .6; const k = f / d; return [mx + (x * rx + z * rz) * k, my - (x * ux + y * uy + z * uz - d * d * .0011) * k, d]; } // the world bends down with distance
+// Adds one four-sided shape to the path. The clip's own canvas takes it in one step.
+const four = (c, a, b, e, g, h, i, j, k) => { if (c.four) c.four(a, b, e, g, h, i, j, k); else { c.moveTo(a, b); c.lineTo(e, g); c.lineTo(h, i); c.lineTo(j, k); c.closePath(); } };
 const fogAt = d => Math.max(0, Math.min(12, Math.round((d - 55) / 70 * 12)));
 function fog(c, k) { if (!k) return c; let m = fogs.get(c); if (!m) fogs.set(c, m = []); return m[k] ??= (() => { const a = rgb(c), b = rgb(SKY); return hex(a.map((v, i) => Math.round(v + (b[i] - v) * k / 12))); })(); }
 
 function paint(c, model, x, y, z, spin) { // draws the parts in the order they are listed, far to near
-  const at = p => { let [a, b, e] = p; if (spin) [a, b, e] = spin(a, b, e); return eye(x + a, y + b, z + e); }, k = fogAt(Math.hypot(x - C[0], z - C[2]));
+  const at = p => { let [a, b, e] = p; if (spin) [a, b, e] = spin(a, b, e); return eye(x + a, y + b, z + e); }, dim = fogAt(Math.hypot(x - cx, z - 8.6)), ox = x - cx, oy = y - 5.5, oz = z - 8.6;
   for (const q of model) {
     if (q.f) for (const s of q.f) {
-      const p = s.p.map(at); if ((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]) >= 0) continue; // facing away
-      c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath(); c.fillStyle = fog(s.c, k); c.fill();
+      let o = s.o, u = s.u, v = s.v; const n = s.n;
+      if (spin) { const a = spin(o[0], o[1], o[2]), b = spin(o[0] + u[0], o[1] + u[1], o[2] + u[2]), e = spin(o[0] + v[0], o[1] + v[1], o[2] + v[2]); o = a; u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; v = [e[0] - a[0], e[1] - a[1], e[2] - a[2]]; }
+      else if (n[0] * (cx - x) + n[1] * (5.5 - y) + n[2] * (8.6 - z) < s.k - .6) continue; // facing away; the bend can only change close calls, which are checked below
+      // the side as the camera sees it: how far right, up and away its middle is, and how that changes along u and v
+      const X = o[0] + ox, Y = o[1] + oy, Z = o[2] + oz, a = X * rx + Z * rz, b = X * ux + Y * uy + Z * uz, e = X * fx + Y * fy + Z * fz;
+      const au = u[0] * rx + u[2] * rz, bu = u[0] * ux + u[1] * uy + u[2] * uz, eu = u[0] * fx + u[1] * fy + u[2] * fz, av = v[0] * rx + v[2] * rz, bv = v[0] * ux + v[1] * uy + v[2] * uz, ev = v[0] * fx + v[1] * fy + v[2] * fz;
+      let col = null;
+      for (const r of s.r) {
+        const u0 = r[0], v0 = r[1], u1 = r[2], v1 = r[3], a0 = a + u0 * au, b0 = b + u0 * bu, e0 = e + u0 * eu, a1 = a + u1 * au, b1 = b + u1 * bu, e1 = e + u1 * eu, p = v0 * av, i = v0 * bv, w = v0 * ev, P = v1 * av, I = v1 * bv, E = v1 * ev;
+        let d = e0 + w; if (d < .6) d = .6; let k = f / d; const x0 = mx + (a0 + p) * k, y0 = my - (b0 + i - d * d * .0011) * k;
+        d = e1 + w; if (d < .6) d = .6; k = f / d; const x1 = mx + (a1 + p) * k, y1 = my - (b1 + i - d * d * .0011) * k;
+        d = e1 + E; if (d < .6) d = .6; k = f / d; const x2 = mx + (a1 + P) * k, y2 = my - (b1 + I - d * d * .0011) * k;
+        if (!col && (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) >= 0) break; // facing away
+        d = e0 + E; if (d < .6) d = .6; k = f / d;
+        if (col !== r[4]) { if (col) c.fill(); c.beginPath(); c.fillStyle = fog(col = r[4], dim); } // neighbours of one colour are painted together
+        four(c, x0, y0, x1, y1, x2, y2, mx + (a0 + P) * k, my - (b0 + I - d * d * .0011) * k);
+      }
+      if (col) c.fill();
     }
     else if (q.b) {
-      const a = at(q.a), b = at(q.b), ra = q.r0 * f / a[2], rb = q.r1 * f / b[2], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (b[1] - a[1]) / n, v = -(b[0] - a[0]) / n, flat = Math.min(.9, Math.max(.08, (C[1] - y - q.b[1]) / b[2])), turn = Math.atan2(-v, -u);
-      const [l, m, r, top] = q.s; let paintIt = fog(m, k);
-      if (ra > 5) { paintIt = c.createLinearGradient(a[0] + u * ra, a[1] + v * ra, a[0] - u * ra, a[1] - v * ra); paintIt.addColorStop(0, fog(l, k)); paintIt.addColorStop(.45, fog(m, k)); paintIt.addColorStop(1, fog(r, k)); }
-      c.fillStyle = paintIt; c.beginPath(); c.moveTo(a[0] + u * ra, a[1] + v * ra); c.lineTo(b[0] + u * rb, b[1] + v * rb); c.lineTo(b[0] - u * rb, b[1] - v * rb); c.lineTo(a[0] - u * ra, a[1] - v * ra);
-      if (ra > 3) c.ellipse(a[0], a[1], ra, ra * flat, turn, 0, Math.PI); c.closePath(); c.fill();
-      if (rb > 3) { c.fillStyle = fog(top, k); c.beginPath(); c.ellipse(b[0], b[1], rb, rb * flat, turn, 0, 7); c.fill(); }
+      const o = spin ? spin(q.a[0], q.a[1], q.a[2]) : q.a, e = spin ? spin(q.b[0], q.b[1], q.b[2]) : q.b; // the middle of the bottom and of the top
+      let X = o[0] + ox, Y = o[1] + oy, Z = o[2] + oz, d = X * fx + Y * fy + Z * fz; if (d < .6) d = .6; let j = f / d; const ax = mx + (X * rx + Z * rz) * j, ay = my - (X * ux + Y * uy + Z * uz - d * d * .0011) * j, ra = q.r0 * j;
+      X = e[0] + ox; Y = e[1] + oy; Z = e[2] + oz; d = X * fx + Y * fy + Z * fz; if (d < .6) d = .6; j = f / d; const bx = mx + (X * rx + Z * rz) * j, by = my - (X * ux + Y * uy + Z * uz - d * d * .0011) * j, rb = q.r1 * j;
+      const n = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) || 1, u = (by - ay) / n, v = (ax - bx) / n, flat = Math.min(.9, Math.max(.08, (5.5 - y - q.b[1]) / d)), turn = Math.atan2(-v, -u), l = q.s;
+      if (ra > 5) { const m = c.createLinearGradient(ax + u * ra, ay + v * ra, ax - u * ra, ay - v * ra); m.addColorStop(0, fog(l[0], dim)); m.addColorStop(.45, fog(l[1], dim)); m.addColorStop(1, fog(l[2], dim)); c.fillStyle = m; } else c.fillStyle = fog(l[1], dim);
+      c.beginPath(); c.moveTo(ax + u * ra, ay + v * ra); c.lineTo(bx + u * rb, by + v * rb); c.lineTo(bx - u * rb, by - v * rb); c.lineTo(ax - u * ra, ay - v * ra); if (ra > 3) c.ellipse(ax, ay, ra, ra * flat, turn, 0, Math.PI); c.closePath(); c.fill();
+      if (rb > 3) { c.fillStyle = fog(l[3], dim); c.beginPath(); c.ellipse(bx, by, rb, rb * flat, turn, 0, 7); c.fill(); }
     }
-    else if (q.arc) { const a = at(q.a), r = q.arc * f / a[2]; c.strokeStyle = fog(q.c, k); c.lineWidth = q.w * f / a[2]; c.lineCap = 'butt'; c.beginPath(); c.arc(a[0], a[1], r, Math.PI, Math.PI * 2); c.stroke(); }
-    else { const a = at(q.a), r = q.r * f / a[2]; c.fillStyle = fog(q.s[0], k); c.beginPath(); c.ellipse(a[0], a[1], r * q.sx, r * q.sy, 0, 0, 7); c.fill(); if (r > 4) { c.fillStyle = fog(q.s[1], k); c.beginPath(); c.ellipse(a[0] - r * .14, a[1] - r * .16, r * q.sx * .76, r * q.sy * .74, 0, 0, 7); c.fill(); } }
+    else if (q.arc) { const a = at(q.a), r = q.arc * f / a[2]; c.strokeStyle = fog(q.c, dim); c.lineWidth = q.w * f / a[2]; c.lineCap = 'butt'; c.beginPath(); c.arc(a[0], a[1], r, Math.PI, Math.PI * 2); c.stroke(); }
+    else { const a = at(q.a), r = q.r * f / a[2]; c.fillStyle = fog(q.s[0], dim); c.beginPath(); c.ellipse(a[0], a[1], r * q.sx, r * q.sy, 0, 0, 7); c.fill(); if (r > 4) { c.fillStyle = fog(q.s[1], dim); c.beginPath(); c.ellipse(a[0] - r * .14, a[1] - r * .16, r * q.sx * .76, r * q.sy * .74, 0, 0, 7); c.fill(); } }
   }
 }
 
@@ -187,26 +206,36 @@ function tell() {
 }
 
 // ---- drawing
-const strip = (c, list) => { c.beginPath(); for (const [x0, x1, z0, z1, y = 0] of list) { const a = eye(x0, y, z0), b = eye(x1, y, z0), d = eye(x1, y, z1), e = eye(x0, y, z1); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); } };
-function hazy(c, col) { const a = eye(0, 0, 4)[1], b = eye(0, 0, -FAR)[1], q = c.createLinearGradient(0, a, 0, b), base = lit(col, 0, 1, 0); for (const z of [4, -46, -64, -82, -FAR]) q.addColorStop(Math.max(0, Math.min(1, (eye(0, 0, z)[1] - a) / (b - a))), fog(base, fogAt(8.6 - z))); return q; }
+function strip(c, list) {
+  c.beginPath();
+  for (const q of list) {
+    const x0 = q[0] - cx, x1 = q[1] - cx, y = (q[4] || 0) - 5.5, z0 = q[2] - 8.6, z1 = q[3] - 8.6, yf = y * fy, yu = y * uy; let a = yf + z0 * fz, u = yu + z0 * uz, r = z0 * rz;
+    let d = Math.max(.6, x0 * fx + a), k = f / d; const ax = mx + (x0 * rx + r) * k, ay = my - (x0 * ux + u - d * d * .0011) * k; d = Math.max(.6, x1 * fx + a); k = f / d; const bx = mx + (x1 * rx + r) * k, by = my - (x1 * ux + u - d * d * .0011) * k;
+    a = yf + z1 * fz; u = yu + z1 * uz; r = z1 * rz; d = Math.max(.6, x1 * fx + a); k = f / d; const ex = mx + (x1 * rx + r) * k, ey = my - (x1 * ux + u - d * d * .0011) * k; d = Math.max(.6, x0 * fx + a); k = f / d;
+    four(c, ax, ay, bx, by, ex, ey, mx + (x0 * rx + r) * k, my - (x0 * ux + u - d * d * .0011) * k);
+  }
+}
+let haze = [];
+function mist() { const a = eye(0, 0, 4)[1], b = eye(0, 0, -FAR)[1]; haze = [a, b, [4, -46, -64, -82, -FAR].map(z => [Math.max(0, Math.min(1, (eye(0, 0, z)[1] - a) / (b - a))), fogAt(8.6 - z)])]; }
+function hazy(c, col) { const q = c.createLinearGradient(0, haze[0], 0, haze[1]), base = lit(col, 0, 1, 0); for (const s of haze[2]) q.addColorStop(s[0], fog(base, s[1])); return q; }
 const outline = (c, t, x, y, size, col, w) => { c.font = `900 ${size}px Grandstander`; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = w; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
 function airmail(c, x, y, w, h, r) { // the striped envelope edge
   c.save(); c.beginPath(); c.roundRect(x, y, w, h, r); c.clip(); c.fillStyle = '#ffffff'; c.fillRect(x, y, w, h);
   for (const [k, col] of [[0, '#e5382c'], [24, '#2360d6']]) { c.fillStyle = col; c.beginPath(); for (let a = x - h + k - 48; a < x + w + h; a += 48) { c.moveTo(a, y + h); c.lineTo(a + 14, y + h); c.lineTo(a + 14 + h * .47, y); c.lineTo(a + h * .47, y); c.closePath(); } c.fill(); } c.restore();
 }
 function draw(c) {
-  aim(g.x); const t = clock;
+  aim(g.x); mist(); const t = clock;
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.fillStyle = SKY; c.fillRect(0, 0, W, H);
   c.fillStyle = '#ffffffd9'; for (let i = 0; i < 5; i++) { const x = (i * 113 + t * 5) % (W + 160) - 80, y = 26 + i * 53 % 170, s = .8 + i % 3 * .3; c.beginPath(); for (const [a, b, r] of [[0, 0, 20], [24, 5, 14], [-24, 6, 13]]) { c.moveTo(x + a * s + r * 1.3 * s, y + b * s); c.ellipse(x + a * s, y + b * s, r * 1.3 * s, r * .7 * s, 0, 0, 7); } c.fill(); }
   // ground and belt
   const h0 = eye(0, -.5, -FAR - 20)[1]; c.fillStyle = fog(lit('#7fd19b', 0, 1, 0), 10); c.fillRect(0, h0, W, H - h0); c.fillStyle = hazy(c, '#7fd19b'); strip(c, [[-160, 160, 4, -46, -.5], [-160, 160, -46, -FAR - 20, -.5]]); c.fill();
   const zs = [4, -6, -16, -28, -42, -58, -76, -FAR], side = LANE * 1.5, rows = []; for (let i = 1; i < zs.length; i++) rows.push([zs[i - 1], zs[i]]);
   c.fillStyle = hazy(c, '#5a4a9c'); strip(c, rows.map(([a, b]) => [-side, side, a, b])); c.fill(); c.fillStyle = hazy(c, '#6858ae'); strip(c, rows.map(([a, b]) => [-LANE / 2, LANE / 2, a, b])); c.fill();
-  const lines = [], dashes = [], stripes = [[], [], []], off = wall % 5, off2 = wall % 6;
-  for (let z = 5 + off; z > -70; z -= 2.5) lines.push([-side, side, Math.min(4, z), Math.min(4, z - .22)]);
+  const lines = [], dashes = [], stripes = [rows.flatMap(([a, b]) => [[-side - .55, -side, a, b, .12], [side, side + .55, a, b, .12]]), [], []], off = wall % 5, off2 = wall % 6;
+  for (let z = 5 + off; z > -50; z -= 2.5) lines.push([-side, side, Math.min(4, z), Math.min(4, z - .22)]);
   for (let z = 5 + off; z > -80; z -= 5) for (const x of [-LANE / 2, LANE / 2]) if (z - 2.2 < 4) dashes.push([x - .06, x + .06, Math.min(4, z - .5), z - 2.2]);
-  for (let z = 6 + off2, i = 0; z > -90; z -= 1.5, i++) if (z - 1.5 < 4) for (const s of [-1, 1]) stripes[i % 4 === 0 ? 0 : i % 4 === 2 ? 1 : 2].push([s * side, s * (side + .55), Math.min(4, z), z - 1.5, .12]);
-  c.fillStyle = hazy(c, '#4b3c88'); strip(c, lines); c.fill(); c.fillStyle = hazy(c, '#ffffff'); strip(c, dashes); c.fill(); [['#e5382c', 0], ['#2360d6', 1], ['#ffffff', 2]].forEach(([k, i]) => { c.fillStyle = hazy(c, k); strip(c, stripes[i]); c.fill(); });
+  for (let z = 6 + off2, i = 0; z > -90; z -= 3, i++) if (z - 1.5 < 4) for (const s of [-1, 1]) stripes[1 + i % 2].push([s * side, s * (side + .55), Math.min(4, z), z - 1.5, .12]);
+  c.fillStyle = hazy(c, '#4b3c88'); strip(c, lines); c.fill(); c.fillStyle = hazy(c, '#ffffff'); strip(c, dashes); c.fill(); [['#ffffff', 0], ['#e5382c', 1], ['#2360d6', 2]].forEach(([k, i]) => { c.fillStyle = hazy(c, k); strip(c, stripes[i]); c.fill(); });
   // everything that stands up, far to near
   const all = [];
   for (const p of props) { let z = (p.z - wall) % 136.4; if (z < 0) z += 136.4; z = 14 - z; if (z < -FAR || z > 1) continue; const s = eye(p.x, 0, z), r = 5 * f / s[2]; if (s[0] > -r && s[0] < W + r) all.push([z, () => paint(c, p.m, p.x, -.5, z)]); }

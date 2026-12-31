@@ -19,11 +19,12 @@ globalThis.devicePixelRatio = 1; // everything is in points; Stage.swift adds th
   const string = s => { s = String(s); let n = strings.get(s); if (n === undefined) strings.set(s, n = native.string(s)); return n; };
 
   globalThis.Path2D = class { constructor(d) { this.d = d.match(/[MCLZ]|-?\d*\.?\d+/gi); } };
-  class Gradient { constructor(...p) { this.p = p; this.stops = []; } addColorStop(at, c) { this.stops.push(at, colour(c)); } }
+  class Gradient { constructor(a, b, c, d) { this.p = [a, b, c, d]; this.stops = []; } addColorStop(at, c) { this.stops.push(at, colour(c)); } }
 
   class Pen {
     constructor(canvas) { this.canvas = canvas; this.out = []; this.stack = []; this.m = [1, 0, 0, 1, 0, 0]; this.open = false;
       this.s = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, lineCap: 'butt', lineJoin: 'miter', globalCompositeOperation: 'source-over', font: '400 10px x', textAlign: 'start', textBaseline: 'alphabetic' }; }
+    four(a, b, c, d, e, f, g, h) { this.open = true; this.out.push(OP.move, a, b, OP.line, c, d, OP.line, e, f, OP.line, g, h, OP.close); } // a four-sided shape in one step
     put(...n) { const o = this.out; for (let i = 0; i < n.length; i++) o.push(n[i]); }
     save() { this.stack.push({ ...this.s, m: this.m }); this.out.push(OP.save); }
     restore() { const q = this.stack.pop(); if (!q) return; const { m, ...s } = q; this.m = m; this.s = s; this.out.push(OP.restore); this.moved(); }
@@ -43,7 +44,7 @@ globalThis.devicePixelRatio = 1; // everything is in points; Stage.swift adds th
     quadraticCurveTo(a, b, x, y) { this.open = true; this.put(OP.quad, a, b, x, y); }
     bezierCurveTo(a, b, c, d, x, y) { this.open = true; this.put(OP.curve, a, b, c, d, x, y); }
     closePath() { this.out.push(OP.close); }
-    ellipse(x, y, a, b, turn, from, to, back) { this.open = true; this.put(OP.ellipse, x, y, Math.max(0, a), Math.max(0, b), turn, from, to, back ? 1 : 0); }
+    ellipse(x, y, a, b, turn, from, to, back) { this.open = true; this.out.push(OP.ellipse, x, y, Math.max(0, a), Math.max(0, b), turn, from, to, back ? 1 : 0); }
     arc(x, y, r, from, to, back) { this.ellipse(x, y, r, r, 0, from, to, back); }
     rect(x, y, w, h) { this.open = true; this.put(OP.rect, x, y, w, h); }
     roundRect(x, y, w, h, r = 0) { this.open = true; const q = Array.isArray(r) ? r : [r, r, r, r], top = Math.min(Math.abs(w), Math.abs(h)) / 2; this.put(OP.round, x, y, w, h, ...q.map(k => Math.min(k, top))); }
@@ -53,13 +54,12 @@ globalThis.devicePixelRatio = 1; // everything is in points; Stage.swift adds th
       while (i < d.length) { if (/[a-z]/i.test(d[i])) k = d[i++]; if (k === 'M') { this.moveTo(n(), n()); k = 'L'; } else if (k === 'L') this.lineTo(n(), n()); else if (k === 'C') this.bezierCurveTo(n(), n(), n(), n(), n(), n()); else this.closePath(); }
     }
     check() { if (this.stale) throw Error('The transform changed in the middle of a path'); }
-    paint() { const f = this.s.fillStyle; this.style('alpha', this.s.globalAlpha); if (f instanceof Gradient) this.put(OP.gradient, ...f.p, f.stops.length / 2, ...f.stops); else this.out.push(OP.fill, colour(f)); }
-    style(op, v) { this.out.push(OP[op], v); }
+    paint() { const f = this.s.fillStyle; if (typeof f === 'string') this.out.push(OP.alpha, this.s.globalAlpha, OP.fill, colour(f)); else { const p = f.p, q = f.stops, o = this.out; o.push(OP.alpha, this.s.globalAlpha, OP.gradient, p[0], p[1], p[2], p[3], q.length / 2); for (let i = 0; i < q.length; i += 2) o.push(q[i], q[i + 1]); } }
     line() { const s = this.s; this.put(OP.alpha, s.globalAlpha, OP.stroke, colour(s.strokeStyle), OP.width, s.lineWidth, OP.cap, CAPS[s.lineCap], OP.join, JOINS[s.lineJoin]); }
     fill(p) { if (p) this.use(p); this.check(); this.paint(); this.out.push(OP.doFill); }
     stroke(p) { if (p) this.use(p); this.check(); this.line(); this.out.push(OP.doStroke); }
     clip(p) { if (p) this.use(p); this.check(); this.out.push(OP.clip); }
-    fillRect(x, y, w, h) { this.paint(); this.put(OP.fillRect, x, y, w, h); }
+    fillRect(x, y, w, h) { this.paint(); this.out.push(OP.fillRect, x, y, w, h); }
     clearRect() { this.out.push(OP.clear); }
     setLineDash(d) { this.put(OP.dash, d.length, ...d); }
     drawImage(from, x, y, w = from.width, h = from.height) { this.put(OP.alpha, this.s.globalAlpha, OP.image, from.id(), x, y, w, h); }
