@@ -52,7 +52,7 @@ async function upload(type, relationships, file, extra) {
 const size = f => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }; // width and height of a PNG
 async function mediaPlan() {
   const spec = (await get('/v1/appAssetLibraryRefData?filter[features]=APP_STORE_VERSIONS')).data[0].attributes, dir = path.join(root, 'store'), list = d => fs.existsSync(path.join(dir, d)) ? fs.readdirSync(path.join(dir, d)).sort().map(f => d + '/' + f) : [];
-  const iphone = new Set(spec.placementProfileGroups.filter(g => g.platform === 'IPHONE_APP_STORE').map(g => g.placementProfileGroupId));
+  const iphone = new Set(spec.placementProfileGroups.filter(g => ['IPHONE_APP_STORE', 'ANY'].includes(g.platform)).map(g => g.placementProfileGroupId));
   const allowed = spec.features.find(f => f.featureId === 'APP_STORE_VERSIONS').placementPolicies;
   const spots = (specs, [w, h], types) => {
     const ids = specs.filter(s => s.dimensions.minWidth <= w && w <= s.dimensions.maxWidth && s.dimensions.minHeight <= h && h <= s.dimensions.maxHeight).map(s => s.specId);
@@ -121,6 +121,7 @@ async function fill() {
   if (!v) v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: rel } })).data;
   // MANUAL: once Apple approves the app, it waits until you press Release.
   await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL', ...(c.copyright && { copyright: c.copyright }) }).then(() => ''));
+  await step('review contact', () => copyContact(app, v)); // Apple takes the notes only once the contact is there
   if (part('Notes for App Review').includes('TO FILL IN')) console.log('SKIP  review notes: store/listing.md still says TO FILL IN');
   else await step('review notes', async () => {
     const attributes = { demoAccountRequired: false, notes: part('Notes for App Review') }, d = await orNull(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`);
@@ -129,7 +130,6 @@ async function fill() {
   });
   const text = (await get(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data[0];
   await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), promotionalText: line('Promotional text'), supportUrl: c.supportUrl, marketingUrl: c.marketingUrl }).then(() => ''));
-  await step('review contact', () => copyContact(app, v));
   await media(app, text, step);
 
   const all = (await get('/v1/territories?limit=200')).data.map(t => t.id), lands = all.filter(t => !c.skipCountries.includes(t));
@@ -216,7 +216,7 @@ async function copyContact(app, v) {
   for (const a of (await get('/v1/apps?limit=200')).data) for (const o of a.id === app.id ? [] : (await get(`/v1/apps/${a.id}/appStoreVersions?limit=5`)).data) {
     const d = await contactOf(o.id); if (!hasContact(d)) continue;
     const { contactFirstName, contactLastName, contactPhone, contactEmail } = d.attributes;
-    await api('PATCH', '/v1/appStoreReviewDetails/' + mine.id, { data: { type: 'appStoreReviewDetails', id: mine.id, attributes: { contactFirstName, contactLastName, contactPhone, contactEmail } } })
+    await api(mine ? 'PATCH' : 'POST', '/v1/appStoreReviewDetails' + (mine ? '/' + mine.id : ''), { data: { type: 'appStoreReviewDetails', ...(mine ? { id: mine.id } : { relationships: { appStoreVersion: ref('appStoreVersions', v.id) } }), attributes: { contactFirstName, contactLastName, contactPhone, contactEmail } } })
       .catch(() => { throw new Error('Apple refused the copied contact'); });
     return ' (copied from another game of this account)';
   }
