@@ -31,7 +31,7 @@ jobs:
   iphone:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: macos-26-intel # the Apple silicon Macs (macos-26) are often full; this one has the same Xcode
+    runs-on: xcode-27 # has the iOS 27 SDK, which Apple requires from April 2027
     timeout-minutes: 40
     concurrency: iphone
     environment: prod # the Apple secrets can live here or in the repository
