@@ -111,7 +111,7 @@ async function fill() {
   await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', c.subcategories[0]), primarySubcategoryTwo: ref('appCategories', c.subcategories[1]), secondaryCategory: ref('appCategories', 'ENTERTAINMENT') }).then(() => ''));
   await step('subtitle and privacy link', async () => {
     const l = (await get(`/v1/appInfos/${info.id}/appInfoLocalizations`)).data[0];
-    await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl });
+    await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl, privacyPolicyText: c.privacyText }); // Apple wants the text too when the app record has an Apple TV version
   });
   if (!c.ageRatingConfirmed) console.log('SKIP  age rating: not confirmed yet, see ageRatingConfirmed in store/app-store.json');
   else await step('age rating', async () => { const a = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data; await patch('ageRatingDeclarations', a.id, c.ageRating); });
