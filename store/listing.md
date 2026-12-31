@@ -22,7 +22,7 @@ You are a parcel with legs, and the mail won't wait. Three stamps block the belt
 - Six outfits to unlock with the gold stamps you collect as you run
 - A slower pace, and colour names on the stamps if some colours look alike
 
-Free to play, with ads and optional purchases. Your progress stays on your iPhone.
+Free to play, with ads. Optional purchases: Rule Runner Plus removes the banner and full-screen ads, gives a free second chance every run and adds two exclusive outfits. You can also buy second chances and gold stamps. Your progress stays on your iPhone.
 
 ## Notes for App Review
 No account is needed. Progress is stored on the device.
@@ -31,14 +31,12 @@ How to see the main idea: press Run. A rule appears at the top, such as "Yellow 
 
 Settings has a slower pace, and an option that writes the colour name on each stamp.
 
-Ads: a banner on the start screen only, and a full-screen ad between rounds, never during play. An optional video doubles the gold stamps from a run. "Privacy and ads" in the game has the privacy policy, the ad choices and a way to report an ad.
+Ads: a banner on the start screen only, and a full-screen ad between rounds, never during play. An optional video gives one second chance. "Privacy and ads", in Settings, has the privacy policy, the ad choices and a way to report an ad.
 
-Purchases: TO FILL IN
+Purchases: press Shop on the start screen. Rule Runner Plus is a one-time purchase: no banner or full-screen ads, a free second chance every run and two exclusive outfits. Packs of 5 or 20 second chances let the player keep running after the last life, once per run. 500 gold stamps buy outfits. Nothing bought is random. New players start with 3 second chances. "Restore purchases" is at the bottom of the shop.
 
 ## Before this is sent
-- Replace "TO FILL IN" above with what the purchases are and where to find them. Until then the workflow leaves the review notes out.
-- List the purchases in `app-store.json`, with a picture of the shop in `store/shop.png`. Pulse Chain's file shows how.
-- Check that the ads and purchases above match the finished build, and say in the description what has to be paid for (rule 2.3.2).
+- Check that the ads and purchases above match the finished build.
 - If anything bought has a random result, change `lootBox` in the age rating to true.
 
 ## Age rating

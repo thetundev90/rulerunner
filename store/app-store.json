@@ -2,7 +2,7 @@
   "privacyUrl": "https://thetundev90.github.io/rule-runner/privacy/",
   "supportUrl": "https://thetundev90.github.io/support/",
   "marketingUrl": "https://thetundev90.github.io/rule-runner/",
-  "copyright": "",
+  "copyright": "2026 Samir Tabib",
   "subcategories": [
     "GAMES_ACTION",
     "GAMES_PUZZLE"
@@ -35,7 +35,39 @@
     "alcoholTobaccoOrDrugUseOrReferences": "NONE",
     "medicalOrTreatmentInformation": "NONE",
     "gamblingSimulated": "NONE",
-    "contests": "NONE"
+    "contests": "NONE",
+    "datingAndRelationships": false,
+    "sharedLocation": false
   },
-  "purchases": []
+  "purchases": [
+    {
+      "id": "plus",
+      "type": "NON_CONSUMABLE",
+      "price": "3.99",
+      "name": "Rule Runner Plus",
+      "text": "No ads between runs, free second chances"
+    },
+    {
+      "id": "five",
+      "type": "CONSUMABLE",
+      "price": "0.99",
+      "name": "5 second chances",
+      "text": "Keep running after your last life"
+    },
+    {
+      "id": "twenty",
+      "type": "CONSUMABLE",
+      "price": "2.99",
+      "name": "20 second chances",
+      "text": "Keep running after your last life"
+    },
+    {
+      "id": "stamps",
+      "type": "CONSUMABLE",
+      "price": "0.99",
+      "name": "500 gold stamps",
+      "text": "For outfits"
+    }
+  ],
+  "purchaseNote": "Press Shop on the start screen. \"Restore purchases\" is at the bottom of the shop."
 }

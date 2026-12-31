@@ -1,12 +1,15 @@
-# Reads or fills the App Store page through Apple's API. The steps are in tools/store.js.
+# Reads, fills or submits the App Store page through Apple's API. The steps are in tools/store.js.
 name: App Store page
 on:
   workflow_dispatch:
     inputs:
       do:
-        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; testers adds the account owner to TestFlight
+        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; check lists what a review still needs; submit sends the game to Apple's review; testers adds the account owner to TestFlight
         type: choice
-        options: [inspect, register, fill, testers]
+        options: [inspect, register, fill, testers, check, submit]
+      build:
+        description: build number to submit; empty takes the newest public build
+        type: string
 permissions:
   contents: read
 concurrency: store
@@ -23,6 +26,7 @@ jobs:
       - run: node tools/store.js "$DO"
         env:
           DO: ${{ inputs.do }}
+          BUILD: ${{ inputs.build }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
           APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
