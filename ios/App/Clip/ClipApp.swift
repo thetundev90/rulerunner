@@ -56,7 +56,8 @@ struct ClipView: View {
         .animation(.easeOut(duration: 0.2), value: stage.ui.end)
         .appStoreOverlay(isPresented: $offer) { SKOverlay.AppClipConfiguration(position: .bottom) }
         .onChange(of: stage.ui.end) { if $0?.pitch != nil { offer = true } }
-        .onChange(of: phase) { stage.running = $0 == .active }
+        .onChange(of: phase) { stage.running = $0 == .active && stage.ui.end == nil }
+        .onChange(of: stage.ui.end == nil) { stage.running = $0 && phase == .active }      // nothing moves behind the finish card, so nothing is drawn
         .onAppear { stage.running = true }
     }
 
