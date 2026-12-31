@@ -37,3 +37,13 @@ three.js 0.160.0 is under the MIT licence (`THREE-LICENSE`). The Grandstander fo
 - `tools/mock-ads.js`: stands in for AdMob and Apple in the tests.
 
 A `public` build also shows up in TestFlight. Don't tap its ads: Google closes accounts for that. Never ask or reward players for tapping an ad; rewarding a watched video is allowed. `@capacitor-community/admob` is held at 8.3.0 because later versions add a library that uses a private Apple API by default, which Apple can reject.
+
+## App Clip
+`ios/App/Clip` is a small demo that iPhones open without installing the game: three rules and fourteen gates, then an invitation to get the full game. It has no ads, purchases or data collection.
+
+- [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/app-clips) tell App Clips not to use web views. So `Stage.swift` runs the game's own files from `site/` in JavaScriptCore, `canvas.js` turns their drawing into numbers, and SwiftUI draws those. `clip.js` is the demo.
+- `tools/check-clip.sh play` plays it in a simulator and compares it with pictures from a browser. `tools/check-clip.sh build` checks its size and identity. GitHub runs both on pull requests.
+- After changing the drawings on purpose, run `tools/clip-scenes.js` to make new pictures.
+- The clip travels inside the app, so `tools/build-ios.sh` sends both to Apple. To let testers open it, run the App Store page workflow with `clip` and the build number.
+- `store/clip-card.png` and `store/clip-card.md` are for the App Clip section in App Store Connect.
+- Its fonts are under the SIL Open Font Licence, see `ios/App/Clip/Fonts`.
