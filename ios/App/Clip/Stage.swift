@@ -111,8 +111,16 @@ import SwiftUI
     /// A picture that is drawn once and then reused, such as the background
     func keep(_ ops: [Double], _ w: Double, _ h: Double) -> Int {
         let start = CACurrentMediaTime(); defer { keeping += CACurrentMediaTime() - start }
-        let r = ImageRenderer(content: Canvas { c, _ in self.draw(ops, c) }.frame(width: w, height: h)); r.scale = 3
-        images.append(r.uiImage.map { Image(uiImage: $0) } ?? Image(systemName: "questionmark")); return images.count - 1
+        // The picture is painted straight into memory of our own. ImageRenderer's finished pictures now and then came out empty.
+        let wide = Int((w * 3).rounded(.up)), high = Int((h * 3).rounded(.up)), r = ImageRenderer(content: Canvas { c, _ in self.draw(ops, c) }.frame(width: w, height: h))
+        guard let paper = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { images.append(Image(systemName: "questionmark")); return images.count - 1 }
+        paper.scaleBy(x: 3, y: 3)
+        for _ in 0..<3 {
+            r.render { _, paint in paint(paper) }
+            if let p = paper.data, (0..<paper.bytesPerRow * high / 4).contains(where: { p.load(fromByteOffset: $0 * 4, as: UInt32.self) != 0 }) { break }
+            print("KEPT picture", images.count, "was empty")
+        }
+        images.append(Image(decorative: paper.makeImage()!, scale: 3)); return images.count - 1
     }
 
     private struct Style {

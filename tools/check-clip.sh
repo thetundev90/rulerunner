@@ -15,7 +15,13 @@ if [ "$1" = play ]; then
   xcodebuild test-without-building -project $project -scheme Clip -destination "id=$phone" -derivedDataPath build/dd -resultBundlePath "$out/result.xcresult" CODE_SIGNING_ALLOWED=NO > "$out/test.log" 2>&1 || ok=$?
   xcrun xcresulttool export attachments --path "$out/result.xcresult" --output-path "$out/shots" || true
   rm -rf "$out/result.xcresult"
-  grep -E "error:|Test Case|Executed|^SCENE|^SPEED|^[.0-9]{37,}$" "$out/test.log" || true
+  grep -E "error:|Test Case|Executed|^SCENE|^SPEED|^KEPT|crash|Crash|Fatal error|Restarting|^[.0-9]{37,}$" "$out/test.log" || true
+  if [ $ok != 0 ]; then # if something crashed, say where
+    find ~/Library/Logs/DiagnosticReports -name '*Clip*.ips' -mmin -60 2>/dev/null | head -2 | while read -r f; do tail -n +2 "$f" | python3 -c '
+import json, sys
+r = json.load(sys.stdin); print("CRASH", r.get("exception"), r.get("termination"), r.get("asi"))
+for q in r["threads"][r.get("faultingThread", 0)]["frames"][:25]: print("CRASH  ", r["usedImages"][q["imageIndex"]].get("name"), q.get("symbol"), q.get("sourceFile"), q.get("sourceLine"))' || true; done
+  fi
   exit $ok
 fi
 
