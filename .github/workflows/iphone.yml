@@ -12,7 +12,7 @@ on:
       mode:
         description: What to do with the build
         type: choice
-        options: [testflight, test, public]
+        options: [testflight, test, sign, public]
 permissions:
   contents: read
 jobs:

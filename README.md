@@ -8,7 +8,7 @@ A phone lane runner where you think while you run. A parcel runs down a mail bel
 - `site/audio.js`: music and effects, made in code
 - `site/native.js`: saved progress and vibration in the iPhone app
 - `tools/rename.js`: changes the game's name and bundle id everywhere
-- `tools/make-icon.js`: takes the app icon and launch screen from the game
+- `tools/make-icon.js`: draws the launch screen from the game (the app icon is a finished picture)
 - `tools/build-ios.sh`: the Mac build steps
 - `.github/workflows/iphone.yml`: tests, builds and sends the app to TestFlight
 
