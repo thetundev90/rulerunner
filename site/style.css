@@ -11,7 +11,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible,input:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 
 /* Home */
-#home{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(var(--t) + 18px) 20px var(--b);pointer-events:none;text-align:center}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(var(--t) + 18px) 20px calc(var(--b) + var(--ad,0px));pointer-events:none;text-align:center} /* --ad: room for the banner, set by ads.js */
 #home button{pointer-events:auto}
 h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:.82;letter-spacing:-.03em;color:#fff;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;transform:rotate(-4deg)}
 @media(max-height:640px){h1{font-size:52px}}
@@ -24,7 +24,7 @@ footer{width:min(400px,100%);display:grid;gap:12px}
 .big:active,.mid:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .mid small{display:block;font-size:14px;font-weight:600}
 .link{background:none;min-height:44px;font-weight:800;text-decoration:underline;text-underline-offset:4px}
-.foot{align-items:center;background:#fff;border-radius:14px;padding:0 6px}
+.foot{grid-template-columns:none;grid-auto-flow:column;align-items:center;background:#fff;border-radius:14px;padding:0 6px}
 
 /* While running */
 #hud{position:fixed;inset:0;padding:var(--t) 14px 0;pointer-events:none;text-align:center}
@@ -65,6 +65,7 @@ footer{width:min(400px,100%);display:grid;gap:12px}
 input[type=checkbox]{appearance:none;flex:none;margin:0;width:58px;height:34px;border-radius:17px;background:#c5cbe0;position:relative;cursor:pointer}
 input[type=checkbox]::before{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 input[type=checkbox]:checked{background:var(--blue)}input[type=checkbox]:checked::before{left:28px}
+#oHelp:empty{display:none}#oHelp{display:grid;gap:8px}#oHelp button{border-radius:18px;min-height:50px;border:3px solid var(--ink);background:#e4edff;font-size:18px;font-weight:800;line-height:1.2;padding:8px 12px}
 #oScore{font-size:68px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
 #recap{background:#e4edff;border-radius:16px;padding:14px}#oRule{font-weight:800}
 #oCards{display:flex;justify-content:center;gap:14px;margin-top:10px}

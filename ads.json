@@ -1,0 +1,12 @@
+{
+  "about": "AdMob ids. TestFlight and test builds always use Google's public test ids. Only 'tools/build-ios.sh public' uses the real ones.",
+  "test": {
+    "app": "ca-app-pub-3940256099942544~1458002511",
+    "banner": "ca-app-pub-3940256099942544/2934735716",
+    "fullScreen": "ca-app-pub-3940256099942544/4411468910",
+    "rewarded": "ca-app-pub-3940256099942544/1712485313"
+  },
+  "real": { "app": "ca-app-pub-5159074935268135~5179412004", "banner": "ca-app-pub-5159074935268135/4987840312", "fullScreen": "ca-app-pub-5159074935268135/5313620860", "rewarded": "ca-app-pub-5159074935268135/3375375745" },
+  "support": "games@mail.codeinterview.dev",
+  "privacy": "https://thetundev90.github.io/rule-runner/privacy/"
+}
