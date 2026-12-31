@@ -1,8 +1,8 @@
 // Runs the iPhone version of the game against stand-ins for Apple's services. Run npm run build first.
-const { chromium } = require('playwright'), path = require('path');
+const { chromium } = require('playwright'), path = require('path'), mocks = require('./mock-ads'), out = process.argv[2];
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const mock = `window.calls = [];
-const P = { Preferences: { async get({ key }) { return { value: sessionStorage[key] || null }; }, async set({ key, value }) { sessionStorage[key] = value; } }, Haptics: { async impact(o) { calls.push(o.style); } } };
+const P = { Preferences: { async get({ key }) { return { value: sessionStorage[key] || null }; }, async set({ key, value }) { sessionStorage[key] = value; } }, Haptics: { async impact(o) { calls.push(o.style); } }, AdMob: ${mocks.ads}, NativePurchases: ${mocks.store} };
 window.capacitorExports = { registerPlugin: n => P[n] };`;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -17,5 +17,35 @@ window.capacitorExports = { registerPlugin: n => P[n] };`;
   ok(await p.evaluate(() => calls.filter(c => c === 'HEAVY').length >= 3), 'a mistake gives a strong one');
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => self.rrTest);
   ok(/\d/.test(await p.textContent('#bestInfo')), 'progress survives iOS clearing web storage');
+  // Ads and the shop
+  p.setDefaultTimeout(10000);
+  const shot = async n => out && p.screenshot({ path: path.join(out, n + '.png') }), ev = (f, a) => p.evaluate(f, a), log = s => ev(s => AD.log.some(l => l.startsWith(s)), s);
+  const save = () => ev(() => JSON.parse(localStorage['rule-runner-1'])), later = () => ev(() => { const d = Date.now; Date.now = () => d() + 180000; });
+  const lose = async () => { await ev(() => { const G = rrTest.game; while (rrTest.mode === 'run') { G.lane = (G.gates.find(q => !q.done).safe + 1) % 3; rrTest.tick(1 / 60); } }); await p.waitForSelector('#over:not([hidden])'); };
+  const running = () => p.waitForFunction(() => rrTest.mode === 'run'), started = async () => { await p.reload(); await p.waitForFunction(() => self.rrTest); await p.waitForTimeout(300); };
+  await p.waitForTimeout(300); await shot('home');
+  ok(await log('banner ca-app-pub-3940256099942544/2934735716 test=true npa=true') && await log('init General'), 'a test banner on the start screen, not personalised');
+  await p.tap('#play'); ok(await ev(() => AD.log.at(-1)) === 'hide', 'no banner while running');
+  await lose(); await shot('over'); ok(/3 left/.test(await p.textContent('#oHelp')), 'a lost run offers a second chance');
+  const before = await ev(() => rrTest.game.passed); await p.locator('#oHelp button').first().tap(); await running(); await ev(() => rrTest.tick(.5));
+  ok(await ev(() => rrTest.game.lives === 3 && rrTest.game.passed) >= before && (await save()).shop.n === 2, 'it keeps the run going and is used up');
+  await lose(); ok(!await p.textContent('#oHelp'), 'only one per run');
+  await p.tap('#oHome'); await p.waitForSelector('#home:not([hidden])'); ok(await ev(() => AD.log.at(-1)) === 'resume' && !await log('full screen'), 'the banner is back; no full-screen ad in the first two minutes');
+  await later(); await p.tap('#play'); await lose(); await p.tap('#again'); await running(); ok(await log('full screen'), 'then a full-screen ad between runs, and the next run starts');
+  await ev(() => { AD.stuck = true; Ads.roundOver(); Ads.roundOver(); }); await later(); await lose(); await p.tap('#again'); await running(); ok(true, 'an ad that never appears does not stop the game');
+  await ev(() => { AD.stuck = false; AD.skip = true; Shop.state.n = 0; }); await lose(); await shot('over-none');
+  const video = p.locator('#oHelp button', { hasText: 'Watch a video' }); await video.tap(); await p.waitForTimeout(500); ok(await ev(() => rrTest.mode) === 'over', 'closing a video early gives nothing');
+  await p.waitForFunction(() => Ads.canReward); await ev(() => { AD.skip = false; }); await p.tap('text=Get more second chances'); await p.tap('[data-close]'); await video.tap(); await running(); ok(true, 'watching it gives a second chance');
+  await lose(); await p.tap('#oHome'); await p.waitForSelector('#home:not([hidden])'); await p.tap('#shopBtn'); await shot('shop'); ok(await ev(() => AD.log.at(-1)) === 'hide' && /1,99 €/.test(await p.innerText('.app-window')), 'the shop hides the banner and shows Apple prices');
+  await p.tap('[data-buy=five]'); await p.waitForTimeout(100); ok((await save()).shop.n === 5 && await ev(() => BUY.manual && BUY.log.length > 0), 'a pack is added once although Apple reports it twice, then confirmed');
+  const coins = (await save()).coins; await p.tap('[data-buy=stamps]'); await p.waitForTimeout(100); ok((await save()).coins === coins + 500, 'gold stamps arrive');
+  await ev(() => { BUY.next = 'User cancelled'; }); await p.tap('[data-buy=five]'); await p.waitForTimeout(100); ok((await save()).shop.n === 5 && !await p.textContent('.say'), 'cancelling adds nothing and shows no error');
+  await ev(() => { BUY.crash = true; }); await p.tap('[data-buy=five]'); await p.waitForTimeout(100); await started(); ok((await save()).shop.n === 10 && await ev(() => BUY.M.waiting.length) === 0, 'if the app closes mid-purchase, nothing is lost or added twice');
+  await p.tap('#shopBtn'); await p.tap('[data-buy=plus]'); await p.waitForTimeout(100); await p.tap('[data-close]'); ok((await save()).shop.plus && await ev(() => AD.log.at(-1) === 'hide' && !document.documentElement.style.getPropertyValue('--ad')), 'Plus removes the banner');
+  await ev(() => { Shop.state.plus = false; Ads.plus = false; }); await p.tap('#shopBtn'); await p.tap('text=Restore purchases'); await p.waitForTimeout(100); ok((await save()).shop.plus, 'Restore brings Plus back'); await p.tap('[data-close]');
+  await p.tap('#wrap'); await shot('outfits'); await p.tap('[data-id=comet]'); ok((await save()).skin === 'comet', 'Plus outfits can be worn'); await p.tap('#wBack');
+  await p.tap('#opts'); await p.tap('#adInfo'); await shot('privacy'); ok(/Report an ad/.test(await p.innerText('.app-window')), 'privacy policy and ad report are in the app'); await p.tap('[data-close]');
+  await ev(() => { sessionStorage.eu = 1; sessionStorage.noShop = 1; }); await started(); ok(await log('consent'), 'in Europe consent is asked first');
+  await p.tap('#shopBtn'); ok(await p.isDisabled('[data-buy=five]'), 'without Apple prices nothing can be bought'); await p.tap('[data-close]');
   ok(!web.length, 'the app loads nothing from the internet ' + web); await b.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

@@ -11,7 +11,8 @@ mode=${1:?test, sign, testflight or public}
 case $mode in test|sign|testflight|public) ;; *) echo "Unknown: $mode"; exit 1 ;; esac
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 team=
-if [ "$mode" = public ]; then node tools/check-release.js; fi
+# Real ads only in builds for the App Store. Everything else shows Google's test ads, so testers can't harm the AdMob account.
+if [ "$mode" = public ]; then node tools/check-release.js; node tools/use-ads.js; export ADS=real; fi
 if [ "$mode" != test ]; then
   # A pasted secret often ends in a space or a new line, which Apple refuses.
   export APP_STORE_CONNECT_KEY_IDENTIFIER=$(printf %s "$APP_STORE_CONNECT_KEY_IDENTIFIER" | tr -d '[:space:]')

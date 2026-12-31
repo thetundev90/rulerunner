@@ -33,13 +33,14 @@
       <button id="daily" class="mid">Daily route<small id="dailyInfo"></small></button>
       <button id="wrap" class="mid">Outfits<small id="coinInfo"></small></button>
     </div>
-    <div class="row foot"><span id="bestInfo"></span><button id="opts" class="link">Settings</button></div>
+    <div class="row foot"><span id="bestInfo"></span><button id="shopBtn" class="link" hidden>Shop</button><button id="opts" class="link">Settings</button></div>
   </footer>
 </section>
 
 <section id="wardrobe" class="sheet" hidden>
   <h2>Outfits</h2><p id="wCoins"></p>
   <div id="skins"></div>
+  <button id="wShop" class="link" hidden>Get gold stamps or Plus</button>
   <button id="wBack" class="mid">Done</button>
 </section>
 
@@ -50,6 +51,7 @@
   <label><span>Slower pace<small>Scores count half</small></span><input type="checkbox" id="oSlow"></label>
   <label><span>Write colour names on stamps<small>Helps if some colours look alike</small></span><input type="checkbox" id="oLabels"></label>
   <button id="sBack" class="big">Done</button>
+  <button id="adInfo" class="link" hidden>Privacy and ads</button>
   <button id="sQuit" class="link" hidden>End this run</button>
 </section>
 
@@ -58,6 +60,7 @@
   <div id="oScore"></div>
   <p id="oStats"></p>
   <div id="recap"><p id="oRule"></p><div id="oCards"></div></div>
+  <div id="oHelp"></div>
   <button id="again" class="big">Run again</button>
   <button id="oHome" class="link">Home</button>
 </section>
