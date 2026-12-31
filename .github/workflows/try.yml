@@ -1,0 +1,31 @@
+name: Try Xcode 27
+on: { push: { branches: [claude/xcode-27] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { part: [build, run] } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - if: matrix.part == 'build'
+        run: tools/build-ios.sh test
+      - if: matrix.part == 'run'
+        run: |
+          mkdir -p shots; npm ci --ignore-scripts && npm run sync
+          id=$(node -p "require('./capacitor.config.json').appId")
+          xcrun simctl list runtimes
+          phone=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+ Pro \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$phone" -b
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$phone" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO > shots/build.log 2>&1 || { grep -E 'error:' shots/build.log | sort -u; exit 1; }
+          xcrun simctl install "$phone" "$(ls -d build/dd/Build/Products/Debug-iphonesimulator/App.app)"
+          xcrun simctl launch "$phone" "$id"; sleep 30
+          xcrun simctl io "$phone" screenshot shots/start.png
+          xcrun simctl spawn "$phone" launchctl list | grep "$id" && echo "STILL RUNNING"
+          grep -E "warning:.*(UIScene|deprecat)" shots/build.log | grep -v node_modules | sort -u | head
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.part == 'run'
+        with: { name: shots, path: shots }
