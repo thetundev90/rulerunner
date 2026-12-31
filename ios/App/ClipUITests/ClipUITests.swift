@@ -7,7 +7,7 @@ import XCTest
     /// demo: JavaScript that jumps ahead, for the parts that take a while to reach by hand
     private func open(_ demo: String? = nil) {
         continueAfterFailure = false
-        app.launchEnvironment["CLIP_DEMO"] = demo; app.launch()
+        app.launchEnvironment["CLIP_DEMO"] = demo; app.launchEnvironment["CLIP_SLOW"] = "1"; app.launch()
         XCTAssert(app.staticTexts["tip"].waitForExistence(timeout: 20))
     }
     private func snap(_ name: String) { let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks the App Clip on a Mac. Usage: tools/check-clip.sh play | build   (run "npm ci && npm run sync" first)
-#   play   plays the clip in an iPhone simulator and records it
+#   play   plays the clip in an iPhone simulator, and compares its pictures
 #   build  builds the app with the clip inside and checks its size and identity
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,10 +11,8 @@ if [ "$1" = play ]; then
   xcrun simctl bootstatus "$phone" -b
   xcodebuild build-for-testing -project $project -scheme Clip -destination "id=$phone" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 \
     || { grep -E 'error:' "$out/build.log" | sort -u; exit 1; }
-  xcrun simctl io "$phone" recordVideo --codec h264 --force "$out/play.mp4" & recorder=$!
   ok=0
   xcodebuild test-without-building -project $project -scheme Clip -destination "id=$phone" -derivedDataPath build/dd -resultBundlePath "$out/result.xcresult" CODE_SIGNING_ALLOWED=NO > "$out/test.log" 2>&1 || ok=$?
-  kill -INT $recorder; wait $recorder || true
   xcrun xcresulttool export attachments --path "$out/result.xcresult" --output-path "$out/shots" || true
   rm -rf "$out/result.xcresult"
   grep -E "error:|Test Case|Executed|^SCENE|^SPEED|^[.0-9]{37,}$" "$out/test.log" || true

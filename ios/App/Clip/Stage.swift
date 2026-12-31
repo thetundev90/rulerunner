@@ -21,6 +21,9 @@ import SwiftUI
             link?.invalidate(); link = nil
             guard running else { return }
             let l = CADisplayLink(target: Beat(self), selector: #selector(Beat.tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+            #if DEBUG
+            if Stage.slow { l.preferredFrameRateRange = CAFrameRateRange(minimum: 4, maximum: 6, preferred: 5) }
+            #endif
             l.add(to: .main, forMode: .common); link = l
         }
     }
@@ -66,7 +69,15 @@ import SwiftUI
     func act(_ id: String) { clip.invokeMethod("act", withArguments: [id]) }
     func touch(_ phase: String, _ id: Int, _ p: CGPoint) { clip.invokeMethod("touch", withArguments: [phase, id, Double(p.x), Double(p.y)]) }
 
-    fileprivate func tick(_ now: Double) { time = now; if size.width > 0 { frame() } }
+    #if DEBUG
+    static let slow = ProcessInfo.processInfo.environment["CLIP_SLOW"] != nil      // a simulator without a graphics chip can't draw 60 pictures a second
+    #endif
+    fileprivate func tick(_ now: Double) {
+        #if DEBUG
+        if Stage.slow, time > 0 { for _ in 0..<max(0, min(60, Int((now - time) * 30) - 1)) { time += 1.0 / 30; clip.invokeMethod("frame", withArguments: [time]) } }
+        #endif
+        time = now; if size.width > 0 { frame() }
+    }
     private func frame() { if let v = clip.invokeMethod("frame", withArguments: [time]) { ops = Stage.numbers(v) } }
 
     /// Copies a Float64Array out of JavaScript
