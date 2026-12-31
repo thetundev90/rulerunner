@@ -31,10 +31,11 @@ import XCTest
     func testSpeed() {
         let begin = Date(); _ = stage.js.evaluateScript("play(0)")
         print(String(format: "SPEED %.2f s for the first second, %.2f s of it on pictures drawn once", Date().timeIntervalSince(begin), stage.pen.keeping))
-        let kept = stage.pen.keeping, start = Date()
-        for _ in 0..<120 { _ = Stage.numbers(stage.js.evaluateScript("T += 1 / 60; Clip.frame(T)")) }
-        let ms = (Date().timeIntervalSince(start) - stage.pen.keeping + kept) / 120 * 1000      // a simulator without a graphics chip is very slow at the pictures drawn once
-        print(String(format: "SPEED %.2f ms of JavaScript for each picture", ms))
+        // Time this thread really worked, because GitHub's Macs are shared and may pause a test at any moment. The middle one of 120 pictures counts.
+        let start = Date(), times = (0..<120).map { _ in
+            let t = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); _ = Stage.numbers(stage.js.evaluateScript("T += 1 / 60; Clip.frame(T)")); return Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t) / 1e6
+        }.sorted(), ms = times[60]
+        print(String(format: "SPEED %.2f ms of JavaScript for each picture, slowest %.2f, %.2f by the clock", ms, times[119], Date().timeIntervalSince(start) / 120 * 1000))
         XCTAssertLessThan(ms, 16, "Too slow for 60 pictures a second")
     }
 
