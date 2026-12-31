@@ -4,7 +4,7 @@ const { token } = require('./check-apple.js'), { appId, appName } = require('../
 async function api(method, path, body) {
   const r = await fetch('https://api.appstoreconnect.apple.com' + path, { method, headers: { authorization: 'Bearer ' + token(process.env), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   const t = await r.text(), j = t ? JSON.parse(t) : {};
-  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(j.errors || []).map(e => `${e.title}: ${e.detail} ${e.source?.pointer || ''}`).join(' | ')}`);
+  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(j.errors || []).map(e => `${e.title}: ${e.detail} ${e.source?.pointer || ''}${Object.values(e.meta?.associatedErrors || {}).flat().map(a => ' [' + a.detail + ']').join('')}`).join(' | ')}`);
   return j;
 }
 const get = p => api('GET', p);
