@@ -4,7 +4,7 @@ const { token } = require('./check-apple.js'), { appId, appName } = require('../
 async function api(method, path, body) {
   const r = await fetch('https://api.appstoreconnect.apple.com' + path, { method, headers: { authorization: 'Bearer ' + token(process.env), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   const t = await r.text(), j = t ? JSON.parse(t) : {};
-  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(j.errors || []).map(e => `${e.title}: ${e.detail} ${e.source?.pointer || ''}`).join(' | ')}`);
+  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(j.errors || []).map(e => `${e.title}: ${e.detail} ${e.source?.pointer || ''}${Object.values(e.meta?.associatedErrors || {}).flat().map(a => ' [' + a.detail + ']').join('')}`).join(' | ')}`);
   return j;
 }
 const get = p => api('GET', p);
@@ -111,7 +111,7 @@ async function fill() {
   await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', c.subcategories[0]), primarySubcategoryTwo: ref('appCategories', c.subcategories[1]), secondaryCategory: ref('appCategories', 'ENTERTAINMENT') }).then(() => ''));
   await step('subtitle and privacy link', async () => {
     const l = (await get(`/v1/appInfos/${info.id}/appInfoLocalizations`)).data[0];
-    await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl });
+    await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl, privacyPolicyText: c.privacyText }); // Apple wants the text too when the app record has an Apple TV version
   });
   if (!c.ageRatingConfirmed) console.log('SKIP  age rating: not confirmed yet, see ageRatingConfirmed in store/app-store.json');
   else await step('age rating', async () => { const a = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data; await patch('ageRatingDeclarations', a.id, c.ageRating); });
